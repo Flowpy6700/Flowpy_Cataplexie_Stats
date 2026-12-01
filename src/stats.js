@@ -1,4 +1,4 @@
-import { now } from "./db.js";
+import { now, kvList, series } from "./db.js";
 
 // [durée affichée, taille d'un point du graphique] en secondes
 const RANGES = {
@@ -10,27 +10,19 @@ const RANGES = {
   all: [50 * 365 * 86400, 7 * 86400],
 };
 
-export async function getStats(env, rangeKey) {
+export async function getStats(rangeKey) {
   const range = RANGES[rangeKey] ? rangeKey : "30d";
   const [span, bucket] = RANGES[range];
   const since = now() - span;
 
-  const [statuses, rows] = await Promise.all([
-    env.DB.prepare("SELECT k, v FROM kv WHERE k LIKE 'status:%'").all(),
-    env.DB.prepare(
-      `SELECT platform, metric, (ts / ?1) * ?1 AS t, MAX(value) AS v
-       FROM snapshots WHERE ts >= ?2
-       GROUP BY platform, metric, t ORDER BY t`
-    ).bind(bucket, since).all(),
-  ]);
+  const [statuses, rows] = await Promise.all([kvList("status:"), series(since, bucket)]);
 
   const platforms = {};
-  for (const r of statuses.results) {
-    const s = JSON.parse(r.v);
+  for (const { k, v: s } of statuses) {
     // Les messages d'erreur détaillés restent dans /admin, pas sur la page publique
-    platforms[r.k.slice(7)] = { ok: s.ok, ts: s.ts ?? null, info: s.info ?? {}, metrics: s.metrics ?? {}, series: {} };
+    platforms[k.slice(7)] = { ok: s.ok, ts: s.ts ?? null, info: s.info ?? {}, metrics: s.metrics ?? {}, series: {} };
   }
-  for (const r of rows.results) {
+  for (const r of rows) {
     const p = (platforms[r.platform] ??= { ok: true, info: {}, metrics: {}, series: {} });
     (p.series[r.metric] ??= []).push([r.t, r.v]);
   }

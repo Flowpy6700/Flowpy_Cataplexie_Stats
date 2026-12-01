@@ -1,8 +1,8 @@
-import { now, kvGet, kvSet, getJSON } from "./db.js";
+import { now, kvGet, kvSet, getJSON, insertSnapshots } from "./db.js";
 
 /* ---------- Twitch : token d'application (client credentials), renouvelé tout seul ---------- */
 async function twitchToken(env) {
-  const t = await kvGet(env, "token:twitch");
+  const t = await kvGet("token:twitch");
   if (t && t.expires_at > now() + 3600) return t.access_token;
   const d = await getJSON("https://id.twitch.tv/oauth2/token", {
     method: "POST",
@@ -12,7 +12,7 @@ async function twitchToken(env) {
       grant_type: "client_credentials",
     }),
   });
-  await kvSet(env, "token:twitch", { access_token: d.access_token, expires_at: now() + d.expires_in });
+  await kvSet("token:twitch", { access_token: d.access_token, expires_at: now() + d.expires_in });
   return d.access_token;
 }
 
@@ -26,15 +26,15 @@ async function helix(env, path) {
 async function twitchUser(env) {
   const u = (await helix(env, `users?login=${encodeURIComponent(env.TWITCH_LOGIN)}`)).data?.[0];
   if (!u) throw new Error(`Compte Twitch « ${env.TWITCH_LOGIN} » introuvable : vérifie TWITCH_LOGIN`);
-  await kvSet(env, "twitch:user_id", u.id);
+  await kvSet("twitch:user_id", u.id);
   return u;
 }
 
 export async function twitchLive(env) {
   if (!PLATFORMS.twitch.enabled(env)) return { enabled: false };
-  const cached = await kvGet(env, "cache:twitch_live");
+  const cached = await kvGet("cache:twitch_live");
   if (cached && now() - cached.ts < 60) return cached.data;
-  const id = (await kvGet(env, "twitch:user_id")) || (await twitchUser(env)).id;
+  const id = (await kvGet("twitch:user_id")) || (await twitchUser(env)).id;
   const s = (await helix(env, `streams?user_id=${id}`)).data?.[0];
   const data = {
     enabled: true,
@@ -44,7 +44,7 @@ export async function twitchLive(env) {
     game: s?.game_name ?? "",
     started_at: s?.started_at ?? null,
   };
-  await kvSet(env, "cache:twitch_live", { ts: now(), data });
+  await kvSet("cache:twitch_live", { ts: now(), data });
   return data;
 }
 
@@ -60,7 +60,7 @@ export async function tiktokTokenRequest(env, params) {
     }),
   });
   if (d.error) throw new Error(`TikTok : ${d.error_description || d.error}`);
-  await kvSet(env, "token:tiktok", {
+  await kvSet("token:tiktok", {
     access_token: d.access_token,
     refresh_token: d.refresh_token,
     expires_at: now() + d.expires_in,
@@ -70,7 +70,7 @@ export async function tiktokTokenRequest(env, params) {
 }
 
 async function tiktokToken(env) {
-  const t = await kvGet(env, "token:tiktok");
+  const t = await kvGet("token:tiktok");
   if (!t) throw new Error("TikTok pas encore connecté : ouvre /admin?key=… et clique sur « Connecter TikTok »");
   if (t.expires_at > now() + 600) return t.access_token;
   if (t.refresh_expires_at < now()) throw new Error("Connexion TikTok expirée : reconnecte TikTok depuis /admin");
@@ -94,11 +94,11 @@ export async function instagramExchange(env, code, redirectUri) {
   const long = await getJSON(
     `https://graph.instagram.com/access_token?grant_type=ig_exchange_token&client_secret=${encodeURIComponent(env.INSTAGRAM_CLIENT_SECRET)}&access_token=${encodeURIComponent(shortToken)}`
   );
-  await kvSet(env, "token:instagram", { access_token: long.access_token, expires_at: now() + long.expires_in, refreshed: now() });
+  await kvSet("token:instagram", { access_token: long.access_token, expires_at: now() + long.expires_in, refreshed: now() });
 }
 
 async function instagramToken(env) {
-  let t = await kvGet(env, "token:instagram");
+  let t = await kvGet("token:instagram");
   if (!t) throw new Error("Instagram pas encore connecté : ouvre /admin?key=… et clique sur « Connecter Instagram »");
   // Le token dure 60 jours : on le renouvelle chaque semaine (il doit avoir au moins 24 h)
   if (now() - t.refreshed > 7 * 86400) {
@@ -107,7 +107,7 @@ async function instagramToken(env) {
         `https://graph.instagram.com/refresh_access_token?grant_type=ig_refresh_token&access_token=${encodeURIComponent(t.access_token)}`
       );
       t = { access_token: d.access_token, expires_at: now() + d.expires_in, refreshed: now() };
-      await kvSet(env, "token:instagram", t);
+      await kvSet("token:instagram", t);
     } catch (err) {
       if (t.expires_at < now()) throw new Error("Connexion Instagram expirée : reconnecte Instagram depuis /admin");
     }
@@ -207,18 +207,13 @@ export async function collectAll(env) {
       if (!def.enabled(env)) return (results[p] = { skipped: true });
       try {
         const r = await def.collect(env);
-        const stmts = Object.entries(r.metrics)
-          .filter(([, v]) => Number.isFinite(v))
-          .map(([m, v]) =>
-            env.DB.prepare("INSERT INTO snapshots (platform, metric, value, ts) VALUES (?, ?, ?, ?)").bind(p, m, v, ts)
-          );
-        if (stmts.length) await env.DB.batch(stmts);
-        await kvSet(env, `status:${p}`, { ok: true, ts, info: r.info, metrics: r.metrics });
+        await insertSnapshots(p, r.metrics, ts);
+        await kvSet(`status:${p}`, { ok: true, ts, info: r.info, metrics: r.metrics });
         results[p] = { ok: true, metrics: r.metrics };
       } catch (err) {
         const msg = String(err?.message || err);
-        const prev = (await kvGet(env, `status:${p}`)) || {};
-        await kvSet(env, `status:${p}`, { ...prev, ok: false, error: msg, error_ts: ts });
+        const prev = (await kvGet(`status:${p}`)) || {};
+        await kvSet(`status:${p}`, { ...prev, ok: false, error: msg, error_ts: ts });
         results[p] = { ok: false, error: msg };
       }
     })
