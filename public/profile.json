@@ -1,0 +1,31 @@
+{
+  "name": "Prénom Nom",
+  "handle": "@ton.pseudo",
+  "bio": "Créateur de contenu. Remplace ce texte par ta bio : ce que tu fais, pour qui, et ce qui rend ta communauté unique.",
+  "tags": ["Gaming", "Live", "Lifestyle"],
+  "photo": "",
+  "links": {
+    "youtube": "",
+    "twitch": "",
+    "tiktok": "",
+    "instagram": "",
+    "discord": ""
+  },
+  "audience": {
+    "source": "Statistiques Instagram et TikTok, novembre 2026",
+    "gender": { "Femmes": 45, "Hommes": 53, "Autre": 2 },
+    "ages": [["13-17", 12], ["18-24", 44], ["25-34", 30], ["35-44", 10], ["45+", 4]],
+    "countries": [["France", 70], ["Belgique", 9], ["Canada", 7], ["Suisse", 5]]
+  },
+  "brands": [
+    ["Marque A", "Placement produit"],
+    ["Marque B", "Live sponsorisé"]
+  ],
+  "offers": [
+    ["Vidéo YouTube", "Sur demande", "Intégration de 60 à 90 s"],
+    ["Live Twitch", "Sur demande", "Mise en avant pendant un live"],
+    ["Vidéo TikTok", "Sur demande", "1 vidéo de 30 à 60 s"],
+    ["Reel Instagram", "Sur demande", "1 Reel + partage en story"]
+  ],
+  "email": "contact@exemple.fr"
+}

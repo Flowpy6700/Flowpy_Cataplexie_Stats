@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Media Kit</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=DM+Sans:wght@400;500;700&family=JetBrains+Mono:wght@500&display=swap">
+<link rel="stylesheet" href="base.css">
+<link rel="stylesheet" href="extra.css">
+</head>
+<body>
+<header class="hero"><div class="wrap">
+  <div class="avatar"><span id="initials"></span></div>
+  <div style="min-width:0">
+    <h1 id="name"></h1>
+    <div class="handle" id="handle"></div>
+    <p class="bio" id="bio"></p>
+    <div class="tags" id="tags"></div>
+    <div class="reach">
+      <div><div class="label">Audience totale</div><div class="big" id="total">…</div></div>
+      <div><div class="label" id="growthLabel">Croissance</div><div class="big" id="totalGrowth">…</div></div>
+    </div>
+  </div>
+</div></header>
+
+<section><div class="wrap">
+  <h2>Mes réseaux</h2>
+  <div class="platforms" id="platforms"></div>
+  <div class="chartbox">
+    <div class="charthead">
+      <h3 id="chartTitle">Croissance</h3>
+      <div class="seg" id="ranges"></div>
+    </div>
+    <div class="canvaswrap"><canvas id="chart" aria-label="Graphique de croissance des abonnés"></canvas></div>
+    <div class="empty" id="chartEmpty" hidden>La courbe apparaîtra après quelques relevés (un toutes les 15 minutes).</div>
+  </div>
+  <p class="status" id="status"></p>
+</div></section>
+
+<section><div class="wrap">
+  <h2>Mon audience</h2>
+  <div class="aud">
+    <div>
+      <h3>Genre</h3>
+      <div class="split" id="gender"></div>
+      <div class="legend" id="genderLegend"></div>
+      <h3 style="margin-top:28px">Pays principaux</h3>
+      <div class="bars" id="countries"></div>
+    </div>
+    <div>
+      <h3>Tranches d'âge</h3>
+      <div class="bars" id="ages"></div>
+    </div>
+  </div>
+  <p class="note" id="audSource"></p>
+</div></section>
+
+<section id="brandsSec"><div class="wrap">
+  <h2>Ils m'ont fait confiance</h2>
+  <div class="brands" id="brands"></div>
+</div></section>
+
+<section><div class="wrap">
+  <h2>Offres de collaboration</h2>
+  <div class="offers" id="offers"></div>
+  <p class="note">Tarifs ajustables selon le brief, la durée d'usage et l'exclusivité.</p>
+</div></section>
+
+<section><div class="wrap contact">
+  <h2>Travaillons ensemble</h2>
+  <div class="mail"><code id="email"></code><button id="copy" type="button">Copier</button></div>
+</div></section>
+
+<footer><div class="wrap" id="foot"></div></footer>
+
+<script src="chart.umd.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

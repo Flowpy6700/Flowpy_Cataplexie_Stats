@@ -1,0 +1,15 @@
+{
+  "name": "mediakit",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "db:init": "wrangler d1 execute mediakit --remote --file=schema.sql",
+    "db:init:local": "wrangler d1 execute mediakit --local --file=schema.sql"
+  },
+  "devDependencies": {
+    "chart.js": "^4.4.1",
+    "wrangler": "^4.20.0"
+  }
+}

@@ -1,0 +1,25 @@
+name = "mediakit"
+main = "src/index.js"
+compatibility_date = "2025-06-01"
+
+# Le site public (media kit) est servi depuis ./public
+[assets]
+directory = "./public"
+binding = "ASSETS"
+
+# Base de données qui garde l'historique des stats
+[[d1_databases]]
+binding = "DB"
+database_name = "mediakit"
+database_id = "REMPLACE_PAR_TON_ID_D1"
+
+# Relevé automatique de toutes les stats toutes les 15 minutes
+[triggers]
+crons = ["*/15 * * * *"]
+
+# Identifiants publics (pas secrets). Laisse vide une plateforme pour la désactiver.
+[vars]
+# ID de chaîne (UC...) ou @pseudo
+YOUTUBE_CHANNEL = ""
+TWITCH_LOGIN = ""
+DISCORD_GUILD_ID = ""
