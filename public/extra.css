@@ -24,3 +24,7 @@
 .canvaswrap{position:relative;height:300px}
 .empty{color:var(--muted);font-size:14px;padding:40px 0;text-align:center}
 .status{font-size:13px;color:var(--muted);margin-top:12px}
+.socials{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:14px;font-size:14px;font-weight:500}
+.socials a{color:var(--ink);text-decoration:underline;text-decoration-color:var(--accent);text-underline-offset:3px}
+.socials a:hover{color:var(--accent)}
+.pf .h{overflow-wrap:anywhere;min-width:0} .pf{min-width:0}

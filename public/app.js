@@ -36,7 +36,11 @@ async function loadProfile() {
   $("bio").textContent = p.bio;
   $("tags").innerHTML = p.tags.map((t) => `<span class="tag">${esc(t)}</span>`).join("");
 
+  $("socials").innerHTML = (p.socials || []).map(([l, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(l)}</a>`).join("");
+
   const a = p.audience;
+  $("audSec").hidden = !a;
+  if (a) {
   const gColors = ["var(--accent)", "var(--accent2)", "var(--muted)"];
   const g = Object.entries(a.gender);
   $("gender").innerHTML = g.map(([, v], i) => `<i style="width:${v}%;background:${gColors[i]}"></i>`).join("");
@@ -48,6 +52,7 @@ async function loadProfile() {
   $("ages").innerHTML = bars(a.ages);
   $("countries").innerHTML = bars(a.countries);
   $("audSource").textContent = a.source ? `Source : ${a.source}` : "";
+  }
 
   $("brandsSec").hidden = !p.brands.length;
   $("brands").innerHTML = p.brands.map(([b, d]) => `<div class="brand">${esc(b)}<small>${esc(d)}</small></div>`).join("");
@@ -168,7 +173,7 @@ function renderChart() {
         tooltip: { callbacks: { title: (it) => new Date(it[0].parsed.x).toLocaleString("fr-FR", { dateStyle: "medium", timeStyle: "short" }), label: (it) => `${full.format(it.parsed.y)} ${PF[p].unit}` } },
       },
       scales: {
-        x: { type: "linear", grid: { display: false }, ticks: { color: ink, maxTicksLimit: 6, callback: fmtDate } },
+        x: { type: "linear", min: data[0].x, max: data.at(-1).x, grid: { display: false }, ticks: { color: ink, maxTicksLimit: 6, callback: fmtDate } },
         y: { grid: { color: grid }, ticks: { color: ink, callback: (v) => compact.format(v) } },
       },
     },
