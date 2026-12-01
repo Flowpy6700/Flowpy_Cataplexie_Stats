@@ -22,4 +22,4 @@ crons = ["*/15 * * * *"]
 # ID de chaîne (UC...) ou @pseudo
 YOUTUBE_CHANNEL = "UCjotS7_SP6tr8ciV7mr1Pgw"
 TWITCH_LOGIN = "flowpy_cataplexie"
-DISCORD_GUILD_ID = ""
+DISCORD_GUILD_ID = "1142861760555122738"
