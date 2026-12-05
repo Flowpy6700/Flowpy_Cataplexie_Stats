@@ -1,4 +1,4 @@
-import { now, kvList, series, aggregates } from "./db.js";
+import { now, kvList, kvGet, series, aggregates } from "./db.js";
 
 // [durée affichée, taille d'un point du graphique] en secondes
 const RANGES = {
@@ -30,6 +30,18 @@ export async function getStats(rangeKey) {
   for (const a of aggs) {
     (platforms[a.platform] ??= blank()).agg[a.metric] = { avg: a.avg, max: a.max };
   }
+  // YouTube : au-delà de 24 h, la courbe vient de l'historique jour par jour de YouTube Analytics
+  // (les relevés du site ne remontent qu'à sa mise en ligne et mélangeaient chiffre arrondi et exact).
+  const yt = platforms.youtube;
+  const hist = yt && range !== "24h" ? (await kvGet("cache:youtube_history"))?.data : null;
+  if (hist?.length) {
+    const step = Math.max(1, Math.round(bucket / 86400)); // 1 point par jour, ou par semaine pour « tout »
+    const pts = hist.filter(([t]) => t >= since).filter((_, i, a) => i % step === 0 || i === a.length - 1);
+    // Analytics a ~2 jours de retard : on termine la courbe sur le chiffre exact du dernier relevé
+    if (yt.metrics.followers != null && yt.info.exact) pts.push([now(), yt.metrics.followers]);
+    if (pts.length > 1) yt.series.followers = pts;
+  }
+
   for (const p of Object.values(platforms)) {
     const s = p.series.followers;
     if (s && s.length > 1) {

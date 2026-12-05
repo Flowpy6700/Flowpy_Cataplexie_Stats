@@ -118,6 +118,32 @@ async function exactSubscribers(env, channelId, created, rounded) {
   return exact >= rounded && exact < rounded + step ? exact : null;
 }
 
+// Historique réel des abonnés, jour par jour, depuis la création de la chaîne : cumul des abonnés gagnés
+// moins perdus (YouTube Analytics). Le site ne relève les abonnés que depuis sa mise en ligne : sans ça,
+// la courbe ne couvrirait que quelques jours. Mis en cache 6 h (une requête Analytics par relevé suffit largement).
+async function youtubeHistory(env, channelId, created) {
+  const cached = await kvGet("cache:youtube_history");
+  if (cached && now() - cached.ts < 6 * 3600) return cached.data;
+  const token = await googleToken(env);
+  if (!token) return null;
+  const q = new URLSearchParams({
+    ids: `channel==${channelId}`,
+    startDate: created.slice(0, 10),
+    endDate: new Date().toISOString().slice(0, 10),
+    metrics: "subscribersGained,subscribersLost",
+    dimensions: "day",
+    sort: "day",
+  });
+  const d = await getJSON(`https://youtubeanalytics.googleapis.com/v2/reports?${q}`, { headers: { Authorization: `Bearer ${token}` } });
+  let total = 0;
+  const data = (d.rows || []).map(([day, gained, lost]) => {
+    total += gained - lost;
+    return [Math.floor(Date.parse(day + "T12:00:00Z") / 1000), total];
+  });
+  await kvSet("cache:youtube_history", { ts: now(), data });
+  return data;
+}
+
 /* ---------- Instagram (API Instagram avec connexion Instagram) ---------- */
 export async function instagramExchange(env, code, redirectUri) {
   const short = await getJSON("https://api.instagram.com/oauth/access_token", {
@@ -264,6 +290,7 @@ export const PLATFORMS = {
         exact = await exactSubscribers(e, c.id, c.snippet.publishedAt, metrics.followers);
         if (exact != null) metrics.followers = exact;
       } catch (err) { console.error("youtube analytics :", err.message); }
+      try { await youtubeHistory(e, c.id, c.snippet.publishedAt); } catch (err) { console.error("youtube historique :", err.message); }
       let top = null;
       try { top = await youtubeTop(c.id, key); } catch (err) { console.error("youtube top :", err.message); }
       return {
