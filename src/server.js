@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import { extname, join, normalize } from "node:path";
 import { fileURLToPath } from "node:url";
 import { now, kvGet, kvSet, ensureSchema } from "./db.js";
-import { PLATFORMS, collectAll, twitchLive, tiktokTokenRequest, instagramExchange } from "./platforms.js";
+import { PLATFORMS, collectAll, twitchLive, tiktokTokenRequest, instagramExchange, googleTokenRequest } from "./platforms.js";
 import { getStats } from "./stats.js";
 
 // Identifiants publics par défaut (une variable Railway du même nom les remplace)
@@ -74,11 +74,12 @@ async function adminPage(res, url, base) {
     rows.push(`<tr><td><b>${p}</b></td><td>${state}</td></tr>`);
   }
   page(res, "Admin media kit", `<h1>Admin media kit</h1>
-<p>Adresses de retour (redirect URI) à déclarer dans les apps TikTok et Instagram :<br>
-<code>${esc(base)}/auth/tiktok/callback</code><br><code>${esc(base)}/auth/instagram/callback</code></p>
+<p>Adresses de retour (redirect URI) à déclarer dans les apps TikTok, Instagram et Google :<br>
+<code>${esc(base)}/auth/tiktok/callback</code><br><code>${esc(base)}/auth/instagram/callback</code><br><code>${esc(base)}/auth/youtube/callback</code></p>
 <p><a class="btn" href="/admin/profile?key=${key}">Modifier le profil (tags, nom, bio…)</a></p>
 <p><a class="btn" href="/auth/tiktok/start?key=${key}">Connecter TikTok</a>
 <a class="btn" href="/auth/instagram/start?key=${key}">Connecter Instagram</a>
+<a class="btn" href="/auth/youtube/start?key=${key}">Connecter YouTube (abonnés exacts)</a>
 <a class="btn" href="/admin/collect?key=${key}">Faire un relevé maintenant</a>
 <a class="btn" href="/">Voir le media kit</a></p>
 <table>${rows.join("")}</table>`);
@@ -227,9 +228,9 @@ async function handle(req, res) {
   }
 
   // Retours OAuth (protégés par un "state" à usage unique)
-  if (path === "/auth/tiktok/callback" || path === "/auth/instagram/callback") {
+  if (path === "/auth/tiktok/callback" || path === "/auth/instagram/callback" || path === "/auth/youtube/callback") {
     const platform = path.split("/")[2];
-    const label = platform === "tiktok" ? "TikTok" : "Instagram";
+    const label = { tiktok: "TikTok", instagram: "Instagram", youtube: "YouTube" }[platform];
     if (!(await checkState(platform, url.searchParams.get("state"))))
       return page(res, "Lien expiré", "<p>Lien expiré ou invalide. Recommence depuis /admin.</p>", 400);
     if (url.searchParams.get("error"))
@@ -237,6 +238,7 @@ async function handle(req, res) {
     const code = (url.searchParams.get("code") || "").replace(/#_$/, "");
     const redirectUri = `${base}${path}`;
     if (platform === "tiktok") await tiktokTokenRequest(env, { grant_type: "authorization_code", code, redirect_uri: redirectUri });
+    else if (platform === "youtube") await googleTokenRequest(env, { grant_type: "authorization_code", code, redirect_uri: redirectUri });
     else await instagramExchange(env, code, redirectUri);
     collectAll(env).catch((e) => console.error(e));
     return page(res, `${label} connecté`, `<h1>${label} est connecté</h1><p><a href="/admin?key=">Retour à l'admin</a> (ajoute ta clé dans l'adresse) ou ferme cette page.</p>`);
@@ -272,6 +274,18 @@ async function handle(req, res) {
         state: await newState("instagram"),
       });
       return redirect(res, `https://www.instagram.com/oauth/authorize?${q}`);
+    }
+    if (path === "/auth/youtube/start") {
+      const q = new URLSearchParams({
+        client_id: env.GOOGLE_CLIENT_ID || "",
+        redirect_uri: `${base}/auth/youtube/callback`,
+        response_type: "code",
+        scope: "https://www.googleapis.com/auth/yt-analytics.readonly",
+        access_type: "offline", // pour recevoir un refresh_token
+        prompt: "consent",
+        state: await newState("youtube"),
+      });
+      return redirect(res, `https://accounts.google.com/o/oauth2/v2/auth?${q}`);
     }
   }
 

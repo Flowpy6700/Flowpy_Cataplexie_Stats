@@ -77,6 +77,47 @@ async function tiktokToken(env) {
   return (await tiktokTokenRequest(env, { grant_type: "refresh_token", refresh_token: t.refresh_token })).access_token;
 }
 
+/* ---------- YouTube Analytics : connexion Google une fois, pour le nombre exact d'abonnés ---------- */
+export async function googleTokenRequest(env, params) {
+  const d = await getJSON("https://oauth2.googleapis.com/token", {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({ client_id: env.GOOGLE_CLIENT_ID, client_secret: env.GOOGLE_CLIENT_SECRET, ...params }),
+  });
+  const prev = (await kvGet("token:youtube")) || {};
+  // Google ne renvoie le refresh_token qu'à la première connexion : on garde l'ancien sinon
+  await kvSet("token:youtube", { access_token: d.access_token, refresh_token: d.refresh_token || prev.refresh_token, expires_at: now() + d.expires_in });
+  return d;
+}
+
+async function googleToken(env) {
+  const t = await kvGet("token:youtube");
+  if (!t?.refresh_token) return null;
+  if (t.expires_at > now() + 300) return t.access_token;
+  return (await googleTokenRequest(env, { grant_type: "refresh_token", refresh_token: t.refresh_token })).access_token;
+}
+
+// L'API publique arrondit les abonnés à 3 chiffres (1 243 → 1 240). YouTube Analytics donne les abonnés
+// gagnés et perdus depuis la création : leur différence est le chiffre exact, avec environ 2 jours de retard.
+// On ne la garde que si elle tombe dans la fourchette de l'arrondi public, sinon on reste sur l'arrondi.
+async function exactSubscribers(env, channelId, created, rounded) {
+  if (!env.GOOGLE_CLIENT_ID || !env.GOOGLE_CLIENT_SECRET || rounded == null) return null;
+  const token = await googleToken(env);
+  if (!token) return null;
+  const q = new URLSearchParams({
+    ids: `channel==${channelId}`,
+    startDate: created.slice(0, 10),
+    endDate: new Date().toISOString().slice(0, 10),
+    metrics: "subscribersGained,subscribersLost",
+  });
+  const d = await getJSON(`https://youtubeanalytics.googleapis.com/v2/reports?${q}`, { headers: { Authorization: `Bearer ${token}` } });
+  const [gained, lost] = d.rows?.[0] ?? [];
+  if (gained == null) return null;
+  const exact = gained - lost;
+  const step = rounded >= 1000 ? 10 ** (String(rounded).length - 3) : 1;
+  return exact >= rounded && exact < rounded + step ? exact : null;
+}
+
 /* ---------- Instagram (API Instagram avec connexion Instagram) ---------- */
 export async function instagramExchange(env, code, redirectUri) {
   const short = await getJSON("https://api.instagram.com/oauth/access_token", {
@@ -166,8 +207,13 @@ export const PLATFORMS = {
         }));
         Object.assign(metrics, averages(posts));
       } catch (err) { console.error("youtube vidéos :", err.message); }
+      let exact = null;
+      try {
+        exact = await exactSubscribers(e, c.id, c.snippet.publishedAt, metrics.followers);
+        if (exact != null) metrics.followers = exact;
+      } catch (err) { console.error("youtube analytics :", err.message); }
       return {
-        info: { name: c.snippet.title, handle: c.snippet.customUrl || "", url: `https://www.youtube.com/channel/${c.id}` },
+        info: { name: c.snippet.title, handle: c.snippet.customUrl || "", url: `https://www.youtube.com/channel/${c.id}`, exact: exact != null },
         metrics,
         posts,
       };
