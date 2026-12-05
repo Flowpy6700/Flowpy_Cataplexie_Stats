@@ -94,8 +94,9 @@ async function loadProfile() {
 
   $("emailLine").textContent = p.email ? L(`E-mail pour les partenariats : ${p.email}`, `Business email: ${p.email}`) : "";
   $("bio").textContent = (EN && p.bio_en) || p.bio;
-  $("socials").innerHTML = (p.socials || []).map(([l, u]) =>
-    `<a href="${esc(u)}" target="_blank" rel="noopener">${icon(platformOf(l))}${esc(l)}</a>`).join("");
+  // 3e valeur facultative : une image à la place de l’icône (ex. le logo AFK TV)
+  $("socials").innerHTML = (p.socials || []).map(([l, u, img]) =>
+    `<a href="${esc(u)}" target="_blank" rel="noopener">${img ? `<img class="ico logo" src="${esc(img)}" alt="">` : icon(platformOf(l))}${esc(l)}</a>`).join("");
 
   const a = p.audience;
   $("audSec").hidden = !a;

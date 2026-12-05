@@ -72,6 +72,7 @@ button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
 .socials a{display:flex;align-items:center;gap:8px;text-decoration:none}
 .socials a:hover{text-decoration:underline}
 .socials .ico{width:18px;height:18px}
+.socials .ico.logo{border-radius:4px}
 
 /* Marques : logos ronds */
 .brands{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:24px;margin-top:10px}
