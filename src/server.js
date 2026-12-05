@@ -46,7 +46,9 @@ function origin(req) {
   return `http://${req.headers.host}`;
 }
 
-const isAdmin = (url) => Boolean(env.ADMIN_KEY) && url.searchParams.get("key") === env.ADMIN_KEY;
+// Tolère les espaces et guillemets collés par erreur autour de la clé (dans Railway ou dans l'adresse)
+const cleanKey = (k) => String(k ?? "").trim().replace(/^["']|["']$/g, "").trim();
+const isAdmin = (url) => Boolean(cleanKey(env.ADMIN_KEY)) && cleanKey(url.searchParams.get("key")) === cleanKey(env.ADMIN_KEY);
 
 async function newState(platform) {
   const state = crypto.randomUUID();
