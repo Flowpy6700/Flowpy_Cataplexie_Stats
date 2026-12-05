@@ -77,7 +77,7 @@ button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
 .socials a .ico:not(.logo){fill:#fff;border-radius:4px;padding:3px;box-sizing:border-box;background:#0e172c}
 .socials .brand-twitch .ico:not(.logo){background:#9146ff}
 .socials .brand-discord .ico:not(.logo){background:#5865f2}
-.socials .brand-youtube .ico:not(.logo){background:#ff0000}
+.socials .brand-youtube .ico:not(.logo){background:none;fill:#ff0000;padding:0}
 .socials .brand-threads .ico:not(.logo),.socials .brand-x .ico:not(.logo){background:#000}
 
 /* Marques : logos ronds */
