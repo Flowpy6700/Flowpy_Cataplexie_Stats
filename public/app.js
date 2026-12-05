@@ -375,8 +375,10 @@ function renderDetail() {
   };
   const top = d.top || {};
   $("pPosts").innerHTML = state.sel === "instagram"
-    ? row("ip", L("Derniers posts", "Latest posts"), posts.filter((x) => !x.reel)) +
-      row("ir", L("Derniers Reels", "Latest Reels"), posts.filter((x) => x.reel))
+    ? row("ip", L("Derniers posts", "Latest posts"), posts.filter((x) => !x.reel), L("Top posts", "Top posts"), top.posts) +
+      row("ir", L("Derniers Reels", "Latest Reels"), posts.filter((x) => x.reel), "Top Reels", top.reels)
+    : state.sel === "tiktok"
+    ? row("t", L("Derniers TikTok", "Latest TikToks"), posts, "Top TikTok", top.videos)
     : posts.some((x) => x.short) || top.videos
     ? row("v", L("Dernières vidéos", "Latest videos"), posts.filter((x) => !x.short), L("Top vidéos", "Top videos"), top.videos) +
       row("s", L("Derniers Shorts", "Latest Shorts"), posts.filter((x) => x.short), "Top Shorts", top.shorts)

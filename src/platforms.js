@@ -242,6 +242,57 @@ async function discordHistory(base, opts) {
   return data;
 }
 
+/* ---------- Top 10 TikTok et Instagram, recalculés une fois par jour ----------
+   TikTok : toutes les vidéos (20 par page), classées par vues.
+   Instagram : toutes les publications (100 par page), classées par j'aime (l'API ne donne pas les vues sans
+   une requête par publication), séparées en posts et Reels. */
+const tiktokPost = (x) => ({
+  url: x.share_url, thumb: x.cover_image_url, title: x.title || "", vertical: true,
+  date: x.create_time ? new Date(x.create_time * 1000).toISOString() : null,
+  views: x.view_count ?? null, likes: x.like_count ?? null, comments: x.comment_count ?? null,
+});
+
+async function tiktokTop(token) {
+  const cached = await kvGet("cache:tiktok_top");
+  if (cached && now() - cached.ts < 86400) return cached.data;
+  const all = [];
+  let cursor = null;
+  for (let i = 0; i < 50; i++) { // 1 000 vidéos au maximum
+    const v = await getJSON(
+      "https://open.tiktokapis.com/v2/video/list/?fields=id,title,cover_image_url,share_url,view_count,like_count,comment_count,create_time",
+      { method: "POST", headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" }, body: JSON.stringify(cursor ? { max_count: 20, cursor } : { max_count: 20 }) }
+    );
+    all.push(...(v.data?.videos ?? []).map(tiktokPost));
+    if (!v.data?.has_more) break;
+    cursor = v.data.cursor;
+  }
+  const data = { videos: all.sort((a, b) => (b.views ?? 0) - (a.views ?? 0)).slice(0, 10) };
+  await kvSet("cache:tiktok_top", { ts: now(), data });
+  return data;
+}
+
+const instagramPost = (x) => ({
+  url: x.permalink, thumb: x.thumbnail_url || x.media_url, title: (x.caption || "").slice(0, 120),
+  vertical: x.media_product_type === "REELS", photo: x.media_type !== "VIDEO", reel: x.media_product_type === "REELS", date: x.timestamp,
+  views: null, likes: x.like_count ?? null, comments: x.comments_count ?? null,
+});
+
+async function instagramTop(token) {
+  const cached = await kvGet("cache:instagram_top");
+  if (cached && now() - cached.ts < 86400) return cached.data;
+  const all = [];
+  let next = `https://graph.instagram.com/me/media?fields=media_type,media_product_type,thumbnail_url,media_url,permalink,like_count,comments_count,timestamp,caption&limit=100&access_token=${encodeURIComponent(token)}`;
+  for (let i = 0; i < 20 && next; i++) { // 2 000 publications au maximum
+    const m = await getJSON(next);
+    all.push(...(m.data ?? []).map(instagramPost));
+    next = m.paging?.next;
+  }
+  const best = (list) => list.sort((a, b) => (b.likes ?? 0) - (a.likes ?? 0)).slice(0, 10);
+  const data = { posts: best(all.filter((x) => !x.reel)), reels: best(all.filter((x) => x.reel)) };
+  await kvSet("cache:instagram_top", { ts: now(), data });
+  return data;
+}
+
 /* ---------- Instagram (API Instagram avec connexion Instagram) ---------- */
 export async function instagramExchange(env, code, redirectUri) {
   const short = await getJSON("https://api.instagram.com/oauth/access_token", {
@@ -455,7 +506,10 @@ export const PLATFORMS = {
         }));
         Object.assign(metrics, averages(posts));
       } catch (err) { console.error("tiktok vidéos :", err.message); }
+      let top = null;
+      try { top = await tiktokTop(token); } catch (err) { console.error("tiktok top :", err.message); }
       return {
+        top,
         info: { name: u.display_name, handle: u.username ? `@${u.username}` : "", url: u.profile_deep_link || "" },
         metrics,
         posts,
@@ -490,7 +544,10 @@ export const PLATFORMS = {
         metrics.engagement = u.followers_count && metrics.avg_likes != null ? ((metrics.avg_likes + (metrics.avg_comments ?? 0)) / u.followers_count) * 100 : null;
         metrics.reels = posts.filter((x) => x.reel).length;
       } catch (err) { console.error("instagram publications :", err.message); }
+      let top = null;
+      try { top = await instagramTop(token); } catch (err) { console.error("instagram top :", err.message); }
       return {
+        top,
         info: { name: u.name || u.username, handle: `@${u.username}`, url: `https://www.instagram.com/${u.username}` },
         metrics,
         posts,
