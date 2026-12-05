@@ -120,8 +120,10 @@ async function saveProfile(req) {
   if (!edits.name) delete edits.name; // le nom ne peut pas être vide
   // Studios partenaires : une ligne = studio, jeu, logo, lien (les liens doivent être en http/https)
   const link = (v) => { const u = clean(v, 500); return /^https?:\/\//i.test(u) ? u : ""; };
+  // Logo hébergé sur le site (dossier public/partners/) ou lien https
+  const siteLogo = (v) => { const u = clean(v, 200); return /^\/?partners\/[\w.-]+$/.test(u) ? u : ""; };
   const [bn, bg, bl, bu] = ["b_name", "b_game", "b_logo", "b_url"].map((k) => form.getAll(k));
-  edits.brands = bn.map((n, i) => ({ name: clean(n, 60), game: clean(bg[i], 80), logo: link(bl[i]), url: link(bu[i]) }))
+  edits.brands = bn.map((n, i) => ({ name: clean(n, 60), game: clean(bg[i], 80), logo: siteLogo(bl[i]) || link(bl[i]), url: link(bu[i]) }))
     .filter((b) => b.name).slice(0, MAX_BRANDS);
   // Chiffres saisis à la main pour les plateformes pas encore connectées (« 28 800 » ou « 28800 »)
   const int = (v) => {

@@ -51,7 +51,26 @@
     ]
   ],
   "audience": null,
-  "brands": [],
+  "brands": [
+    {
+      "name": "Player Found",
+      "game": "Lies of P",
+      "logo": "partners/player-found.png",
+      "url": "https://www.youtube.com/watch?v=ueTbZ1SHUO0"
+    },
+    {
+      "name": "RedCat Studio",
+      "game": "Don't Pop The Balloon",
+      "logo": "partners/redcat-studio.jpg",
+      "url": "https://www.youtube.com/watch?v=d0uuwCw4jzY"
+    },
+    {
+      "name": "Lefto Studio",
+      "game": "BOMBANANA !",
+      "logo": "partners/lefto-studio.jpg",
+      "url": "https://store.steampowered.com/app/4656000/"
+    }
+  ],
   "offers": [
     [
       "Vidéo YouTube",

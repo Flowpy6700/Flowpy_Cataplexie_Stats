@@ -76,7 +76,7 @@ Tu peux aussi y brancher ton propre nom de domaine.
 - **Nom** et **localisation** ;
 - **Tags** (les pastilles sous le nom) : un sélecteur propose des catégories génériques (Gaming, Horreur, Divertissement…) puis des idées plus précises tirées des vidéos ; un clic ajoute ou retire. 5 conseillés, 12 au maximum ;
 - **Bio** et **bio en anglais** (version `?lang=en` ; vide = bio française) ;
-- **Studios partenaires** : les studios qui t'ont envoyé une clé de jeu contre une vidéo (nom, jeu, lien du logo, lien de la vidéo). La section « Ils m'ont fait confiance » reste cachée tant que la liste est vide ;
+- **Studios partenaires** : les studios qui t'ont envoyé une clé de jeu contre une vidéo (nom, jeu, lien du logo, lien de la vidéo). Le logo peut être un lien https ou un fichier du dossier `public/partners/` (écrire `partners/nom.jpg`). La section « Ils m'ont fait confiance » reste cachée tant que la liste est vide ;
 - **Chiffres manuels** TikTok et Instagram, en attendant leur connexion.
 
 Ce qui est enregistré dans l'admin est gardé en base et passe devant `public/profile.json`.
