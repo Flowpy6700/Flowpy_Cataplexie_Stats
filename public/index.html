@@ -32,6 +32,7 @@
     <div class="cap" data-en="Total audience">Audience totale</div>
     <div class="total" id="total">…</div>
     <div class="counts" id="counts"></div>
+    <div class="highlights" id="highlights"></div>
   </section>
 
   <section class="block">
@@ -74,15 +75,17 @@
     <div class="grid">
       <div class="tile span3"><div class="tl" data-en="Gender">Genre</div><div class="split" id="gender"></div><div class="legend" id="genderLegend"></div></div>
       <div class="tile span3"><div class="tl" data-en="Age ranges">Tranches d'âge</div><div class="bars" id="ages"></div></div>
-      <div class="tile span6"><div class="tl" data-en="Top countries">Pays principaux</div><div class="bars" id="countries"></div></div>
+      <div class="tile span6" id="countriesTile"><div class="tl" data-en="Top countries">Pays principaux</div><div class="bars" id="countries"></div></div>
     </div>
+    <p class="about aud-note" id="audNote"></p>
     <p class="note" id="audSource"></p>
   </section>
 
   <section class="block">
-    <h3 class="sh" data-en="Collaboration offers">Offres de collaboration</h3>
+    <h3 class="sh" data-en="What your game gets">Ce que votre jeu reçoit</h3>
     <div class="grid" id="offers"></div>
-    <p class="note" data-en="Rates can be adjusted to the brief, usage period and exclusivity.">Tarifs ajustables selon le brief, la durée d'usage et l'exclusivité.</p>
+    <p class="note" id="offersNote"></p>
+    <div class="tile needs" id="needsTile" hidden><div class="tl" data-en="What helps me cover your game">Ce qui m'aide à couvrir votre jeu</div><ul id="needs"></ul></div>
   </section>
 
   <section class="block" id="contact">

@@ -46,7 +46,7 @@ const PERIOD_TEXT = EN
   : { "7d": "7 derniers jours", "30d": "30 derniers jours", "90d": "90 derniers jours", "1y": "12 derniers mois", all: "tout l'historique" };
 
 // L'adresse …/#discord ouvre directement la page Discord
-const state = { range: "30d", sel: PF[location.hash.slice(1)] ? location.hash.slice(1) : null, data: null, live: null, chart: null, profile: null, top: {} };
+const state = { range: "30d", sel: PF[location.hash.slice(1)] ? location.hash.slice(1) : null, data: null, live: null, chart: null, profile: null, top: { s: true } }; // les Shorts s'ouvrent sur « Top »
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
@@ -93,15 +93,20 @@ async function loadProfile() {
   $("audSec").hidden = !a;
   if (a) {
     const gColors = ["var(--accent)", "var(--ink)", "var(--muted)"];
+    const AUD_EN = { hommes: "Men", femmes: "Women", autres: "Other" };
+    const audLabel = (k) => (EN ? AUD_EN[String(k).toLowerCase()] || String(k).replace(/ ans$/, "") : k);
+    const audPct = (v) => (Number.isInteger(v) ? (EN ? `${v}%` : `${v} %`) : pctText(v));
     const g = Object.entries(a.gender);
     $("gender").innerHTML = g.map(([, v], i) => `<i style="width:${v}%;background:${gColors[i]}"></i>`).join("");
-    $("genderLegend").innerHTML = g.map(([k, v], i) => `<span><span class="dot" style="background:${gColors[i]}"></span>${esc(k)} <b>${v} %</b></span>`).join("");
+    $("genderLegend").innerHTML = g.map(([k, v], i) => `<span><span class="dot" style="background:${gColors[i]}"></span>${esc(audLabel(k))} <b>${audPct(v)}</b></span>`).join("");
     const bars = (rows) => {
       const m = Math.max(...rows.map((r) => r[1]));
-      return rows.map(([k, v]) => `<div class="bar"><span>${esc(k)}</span><b>${String(v).replace(".", ",")} %</b><span class="t"><i style="width:${(v / m) * 100}%"></i></span></div>`).join("");
+      return rows.map(([k, v]) => `<div class="bar"><span>${esc(audLabel(k))}</span><b>${audPct(v)}</b><span class="t"><i style="width:${(v / m) * 100}%"></i></span></div>`).join("");
     };
     $("ages").innerHTML = bars(a.ages);
-    $("countries").innerHTML = bars(a.countries);
+    $("countriesTile").hidden = !a.countries?.length;
+    if (a.countries?.length) $("countries").innerHTML = bars(a.countries);
+    $("audNote").textContent = (EN && a.note_en) || a.note || "";
     $("audSource").textContent = a.source ? `Source${EN ? ":" : " :"} ${a.source}` : "";
   }
 
@@ -114,9 +119,14 @@ async function loadProfile() {
     return b.url ? `<a class="brand" href="${esc(b.url)}" target="_blank" rel="noopener">${inner}</a>` : `<div class="brand">${inner}</div>`;
   }).join("");
 
-  $("offers").innerHTML = layout(((EN && p.offers_en?.length) ? p.offers_en : p.offers).map(([t, pr, d]) => ({
-    html: `<div class="tl">${icon(platformOf(t))}${esc(t)}</div><div class="price">${esc(pr)}</div><p>${esc(d)}</p>`, cls: "offer",
-  })));
+  const offers = (EN && p.offers_en?.length) ? p.offers_en : p.offers;
+  $("offers").innerHTML = offers.map(([t, pr, d]) =>
+    `<div class="tile offer ${offers.length % 2 ? "" : "span3"}"><div class="tl">${icon(platformOf(t)) || ui("star")}${esc(t)}</div><div class="price">${esc(pr)}</div><p>${esc(d)}</p></div>`).join("");
+  $("offersNote").textContent = (EN && p.offers_note_en) || p.offers_note || "";
+  const needs = (EN && p.needs_en?.length) ? p.needs_en : p.needs || [];
+  $("needsTile").hidden = !needs.length;
+  $("needs").innerHTML = needs.map((n) => `<li>${esc(n)}</li>`).join("");
+  renderHighlights();
   $("email").textContent = p.email;
   $("mailto").href = $("ctaMail").href = `mailto:${p.email}`;
   $("foot").textContent = `${p.name} · Media kit · ${L("statistiques en direct", "live statistics")}`;
@@ -133,6 +143,17 @@ function layout(items) {
     const odd = n % 2 === 1 && i === n - 1 ? " last-odd" : "";
     return `<div class="tile ${it.cls || ""}${span}${odd}">${it.html}</div>`;
   }).join("");
+}
+
+/* ---------- Temps forts : chiffres choisis dans profile.json + meilleur Short (automatique) ---------- */
+function renderHighlights() {
+  const p = state.profile;
+  if (!p) return;
+  const items = ((EN && p.highlights_en?.length) ? p.highlights_en : p.highlights || []).map(([v, l]) => [v, l]);
+  const bestShort = state.data?.platforms?.youtube?.top?.shorts?.[0];
+  if (bestShort?.views) items.push([num(bestShort.views), L(`vues sur « ${bestShort.title.replace(/\s*\p{Extended_Pictographic}.*$/u, "").trim()} », mon meilleur Short`, `views on "${bestShort.title.replace(/\s*\p{Extended_Pictographic}.*$/u, "").trim()}", my best Short`)]);
+  $("highlights").hidden = !items.length;
+  $("highlights").innerHTML = items.slice(0, 4).map(([v, l]) => `<div class="hl"><b>${esc(v)}</b><span>${esc(l)}</span></div>`).join("");
 }
 
 /* ---------- Stats en direct ---------- */
@@ -192,6 +213,7 @@ function renderStats() {
   if (list.includes(wanted) && !state.picked) state.sel = wanted; // lien direct …/#tiktok
   if (!list.includes(state.sel)) state.sel = list.slice().sort((a, b) => (P[b].metrics.followers || 0) - (P[a].metrics.followers || 0))[0] || null;
   const last = Math.max(0, ...list.map((p) => P[p].ts || 0));
+  renderHighlights();
   $("status").textContent = last ? L(`Dernier relevé : ${dateFR(last, { dateStyle: "long", timeStyle: "short" })}. Mise à jour automatique.`, `Last update: ${dateFR(last, { dateStyle: "long", timeStyle: "short" })}. Updated automatically.`) : "";
   renderDetail();
 }
@@ -214,17 +236,19 @@ function groupsFor(p, d) {
     ...(m.avg_likes != null ? [tile("heart", L("J'aime moyens", "Average likes"), num(m.avg_likes), { sub: L("par vidéo", "per video") })] : []),
     ...(m.engagement != null ? [tile("smile", L("Taux d'engagement", "Engagement rate"), pctText(m.engagement), { sub: ENG })] : []),
   ];
+  // YouTube : les records de la chaîne plutôt que des moyennes sur 10 vidéos (trop variables)
+  const tv = d.top?.videos?.[0], ts = d.top?.shorts?.[0];
+  const records = [
+    ...(tv ? [tile("star", L("Meilleure vidéo", "Best video"), num(tv.views), { sub: tv.title })] : []),
+    ...(ts ? [tile("star", L("Meilleur Short", "Best Short"), num(ts.views), { sub: ts.title })] : []),
+    ...(m.engagement != null ? [tile("smile", L("Taux d'engagement", "Engagement rate"), pctText(m.engagement), { sub: L("vidéos récentes, (j'aime + commentaires) / vues", "recent videos, (likes + comments) / views") })] : []),
+  ];
   if (p === "youtube") return [
     [SUMMARY, [
       followers, gained, tile("eye", L("Vues totales", "Total views"), num(m.views)),
       tile("play", L("Vidéos", "Videos"), num(m.videos)), tile("eye", L("Vues par vidéo", "Views per video"), num(per(m.views, m.videos)), { sub: L("depuis la création", "all time") }),
     ]],
-    ...(recent ? [[L("Vidéos récentes", "Recent videos"), recent]] : []),
-    ...(m.shorts_avg_views != null ? [[L("Shorts récents", "Recent Shorts"), [
-      tile("eye", L("Vues moyennes", "Average views"), num(m.shorts_avg_views), { sub: L("10 derniers Shorts", "last 10 Shorts") }),
-      ...(m.shorts_avg_likes != null ? [tile("heart", L("J'aime moyens", "Average likes"), num(m.shorts_avg_likes), { sub: L("par Short", "per Short") })] : []),
-      ...(m.shorts_engagement != null ? [tile("smile", L("Taux d'engagement", "Engagement rate"), pctText(m.shorts_engagement), { sub: ENG })] : []),
-    ]]] : []),
+    ...(records.length ? [[L("Records", "Best performances"), records]] : recent ? [[L("Vidéos récentes", "Recent videos"), recent]] : []),
   ];
   if (p === "twitch") {
     const l = state.live;

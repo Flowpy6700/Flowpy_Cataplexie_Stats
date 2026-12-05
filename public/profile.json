@@ -50,7 +50,54 @@
       "https://twitter.com/LaCataplexie"
     ]
   ],
-  "audience": null,
+  "audience": {
+    "gender": {
+      "Hommes": 80,
+      "Femmes": 20
+    },
+    "ages": [
+      [
+        "25-34 ans",
+        33.6
+      ],
+      [
+        "18-24 ans",
+        26.3
+      ]
+    ],
+    "countries": [],
+    "note": "Des gamers fans de petits jeux indés d'horreur et décalés, en solo ou en coop.",
+    "note_en": "Gamers who love small indie horror and offbeat games, solo or in co-op.",
+    "source": "YouTube Analytics, 2026"
+  },
+  "highlights": [
+    [
+      "+680",
+      "nouveaux abonnés YouTube en 2026 : la chaîne a plus que doublé"
+    ],
+    [
+      "403K",
+      "vues en 2026, vidéos et Shorts"
+    ],
+    [
+      "11K",
+      "vues sur Evil Holiday, ma meilleure vidéo d'horreur indé"
+    ]
+  ],
+  "highlights_en": [
+    [
+      "+680",
+      "new YouTube subscribers in 2026: the channel more than doubled"
+    ],
+    [
+      "403K",
+      "views in 2026, videos and Shorts"
+    ],
+    [
+      "11K",
+      "views on Evil Holiday, my best indie horror video"
+    ]
+  ],
   "brands": [
     {
       "name": "Player Found",
@@ -73,47 +120,61 @@
   ],
   "offers": [
     [
-      "Vidéo YouTube",
-      "Sur demande",
-      "Intégration dédiée ou placement dans une vidéo"
-    ],
-    [
       "Live Twitch",
-      "Sur demande",
-      "Mise en avant de ta marque pendant un live"
+      "1 à 3 h",
+      "Le jeu est découvert en direct, le chat réagit en temps réel."
     ],
     [
-      "Vidéo TikTok",
-      "Sur demande",
-      "1 vidéo de 30 à 60 s"
+      "Vidéo YouTube",
+      "8 à 20 min",
+      "Une vidéo complète avec un avis honnête."
     ],
     [
-      "Reel Instagram",
-      "Sur demande",
-      "1 Reel + partage en story"
+      "Shorts",
+      "Vertical",
+      "Les moments les plus flippants et les plus drôles."
+    ],
+    [
+      "Miniature",
+      "Sur mesure",
+      "Une miniature ciné faite maison, autour de vos monstres."
     ]
   ],
   "offers_en": [
     [
-      "YouTube video",
-      "On request",
-      "Dedicated integration or placement in a video"
-    ],
-    [
       "Twitch live",
-      "On request",
-      "Your brand featured during a live stream"
+      "1 to 3 h",
+      "The game is discovered live, with chat reacting in real time."
     ],
     [
-      "TikTok video",
-      "On request",
-      "1 video, 30 to 60 s"
+      "YouTube video",
+      "8 to 20 min",
+      "A full video with an honest review."
     ],
     [
-      "Instagram Reel",
-      "On request",
-      "1 Reel + story share"
+      "Shorts",
+      "Vertical",
+      "The scariest and funniest moments."
+    ],
+    [
+      "Thumbnail",
+      "Custom",
+      "A homemade cinematic thumbnail built around your monsters."
     ]
+  ],
+  "offers_note": "Chaque jeu est joué en live. Si le chat adore, il devient une vidéo complète et des Shorts.",
+  "offers_note_en": "Every game is played live first. If chat loves it, it becomes a full video and Shorts.",
+  "needs": [
+    "Une clé Steam, et des clés en plus pour les jeux coop",
+    "Votre dossier de presse",
+    "Le logo du jeu en PNG transparent",
+    "Des captures HD et les visuels de vos monstres"
+  ],
+  "needs_en": [
+    "A Steam key, plus extra keys for co-op games",
+    "Your press kit",
+    "The game logo as a transparent PNG",
+    "HD screenshots and art of your monsters"
   ],
   "theme": {},
   "manual": {

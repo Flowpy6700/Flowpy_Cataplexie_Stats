@@ -57,6 +57,13 @@ button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
 .counts a{display:flex;align-items:center;gap:10px;font-size:16px;font-weight:600;letter-spacing:-.42px;text-decoration:none}
 .counts .ico{width:22px;height:22px}
 
+/* Temps forts sous l'audience totale */
+.highlights{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:28px}
+.hl{background:var(--tile);border-radius:8px;padding:20px 16px}
+.hl b{display:block;font-size:30px;font-weight:700;line-height:1.1;letter-spacing:-.42px;font-variant-numeric:tabular-nums}
+.hl span{display:block;font-size:14px;font-weight:500;margin-top:8px;color:var(--muted)}
+@media (max-width:860px){.highlights{grid-template-columns:1fr 1fr}}
+
 /* À propos */
 .about{font-size:22px;line-height:30.8px;margin:0 0 18px;max-width:1140px;white-space:pre-line}
 .socials{display:flex;flex-wrap:wrap;gap:8px 22px;font-size:15px;font-weight:600}
@@ -145,7 +152,10 @@ a.brand:hover .logo{transform:scale(1.04)}
 .bar .t i{display:block;height:100%;background:var(--accent)}
 .note{font-size:13px;color:var(--muted);margin-top:12px}
 
-/* Offres */
+/* Offres / ce que votre jeu reçoit */
+.needs{margin-top:16px}
+.needs ul{margin:12px 0 0;padding-left:20px;font-size:15px;line-height:1.6}
+.aud-note{font-size:18px;line-height:1.5;margin-top:18px}
 .offer .price{font-size:30px;font-weight:800;margin-top:12px}
 .offer p{margin:8px 0 0;font-size:15px;color:var(--muted)}
 
