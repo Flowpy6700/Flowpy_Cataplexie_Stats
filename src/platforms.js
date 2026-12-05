@@ -75,7 +75,9 @@ function cumulative(dates) {
   if (!days.length) return [];
   const out = [];
   let total = 0;
-  for (let d = days[0]; d <= days.at(-1); d += 86400) {
+  // Jusqu'à aujourd'hui, même sans nouvel arrivant ces derniers jours : un point par jour, sans trou
+  const end = Math.max(days.at(-1), Math.floor(now() / 86400) * 86400 + 43200);
+  for (let d = days[0]; d <= end; d += 86400) {
     total += perDay.get(d) || 0;
     out.push([d, total]);
   }

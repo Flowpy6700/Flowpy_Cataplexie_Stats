@@ -74,11 +74,11 @@ export async function series(since, bucket) {
 // Moyenne et maximum de chaque métrique sur la période (ex. pic de membres en ligne)
 export async function aggregates(since) {
   const { rows } = await q(
-    `SELECT platform, metric, AVG(value) AS avg, MAX(value) AS max
+    `SELECT platform, metric, AVG(value) AS avg, MAX(value) AS max, MIN(ts) AS first
      FROM mediakit_snapshots WHERE ts >= $1 GROUP BY platform, metric`,
     [since]
   );
-  return rows.map((r) => ({ platform: r.platform, metric: r.metric, avg: Number(r.avg), max: Number(r.max) }));
+  return rows.map((r) => ({ platform: r.platform, metric: r.metric, avg: Number(r.avg), max: Number(r.max), first: Number(r.first) }));
 }
 
 // fetch + JSON, avec un message d'erreur lisible qui ne contient jamais l'URL complète (donc jamais de token)

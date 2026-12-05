@@ -28,16 +28,18 @@ export async function getStats(rangeKey) {
     (p.series[r.metric] ??= []).push([r.t, r.v]);
   }
   for (const a of aggs) {
-    (platforms[a.platform] ??= blank()).agg[a.metric] = { avg: a.avg, max: a.max };
+    (platforms[a.platform] ??= blank()).agg[a.metric] = { avg: a.avg, max: a.max, since: a.first > since + 2 * 86400 ? a.first : null };
   }
   // Au-delà de 24 h, la courbe des abonnés vient de l'historique de chaque plateforme quand il existe
   // (YouTube Analytics, dates de follow Twitch, arrivées Discord, 30 derniers jours Instagram) :
   // les relevés du site ne remontent qu'à sa mise en ligne. TikTok n'a pas d'historique : relevés du site.
+  const hasHistory = {};
   if (range !== "24h") {
     for (const name of ["youtube", "twitch", "instagram", "discord"]) {
       const p = platforms[name];
       const hist = p ? (await kvGet(`cache:${name}_history`))?.data : null;
       if (!hist?.length) continue;
+      hasHistory[name] = true;
       const step = Math.max(1, Math.round(bucket / 86400)); // 1 point par jour, ou par semaine pour « tout »
       const pts = hist.filter(([t]) => t >= since).filter((_, i, a) => i % step === 0 || i === a.length - 1);
       // On termine la courbe sur le dernier relevé (YouTube : seulement s'il est exact, l'arrondi public fausserait la fin)
@@ -46,12 +48,22 @@ export async function getStats(rangeKey) {
     }
   }
 
-  for (const p of Object.values(platforms)) {
+  const FULL_HISTORY = ["youtube", "twitch", "discord"]; // historique depuis la création du compte
+  for (const [name, p] of Object.entries(platforms)) {
     const s = p.series.followers;
+    // Un seul point (relevés trop récents pour la taille des intervalles) : on termine sur le dernier relevé
+    if (s?.length === 1 && p.metrics.followers != null && now() - s[0][0] > 600) s.push([now(), p.metrics.followers]);
     if (s && s.length > 1) {
       const first = s[0][1];
       const last = p.metrics.followers ?? s.at(-1)[1];
-      p.growth = { abs: last - first, pct: first ? ((last - first) / first) * 100 : null, since: s[0][0] };
+      p.growth = {
+        abs: last - first,
+        // Sur « tout », le pourcentage depuis le 1er abonné n'a pas de sens (+39 700 %)
+        pct: first && range !== "all" ? ((last - first) / first) * 100 : null,
+        since: s[0][0],
+        // La courbe commence après le début de la période : la page dira « depuis le … »
+        partial: range === "all" ? !(FULL_HISTORY.includes(name) && hasHistory[name]) : s[0][0] > since + 2 * 86400,
+      };
     }
   }
   return { range, generated: now(), platforms };

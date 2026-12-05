@@ -42,6 +42,12 @@ const RANGES = EN
 const RANGE_TEXT = EN
   ? { "7d": "over 7 days", "30d": "over 30 days", "90d": "over 90 days", "1y": "over 1 year", all: "since the start" }
   : { "7d": "sur 7 jours", "30d": "sur 30 jours", "90d": "sur 90 jours", "1y": "sur 1 an", all: "depuis le début" };
+// « sur 30 jours », ou « depuis le 4 nov. » quand les données commencent après le début de la période
+const sinceText = (ts) => L(`depuis le ${new Date(ts * 1000).toLocaleDateString(LOCALE, { day: "numeric", month: "short", year: "numeric" })}`, `since ${new Date(ts * 1000).toLocaleDateString(LOCALE, { day: "numeric", month: "short", year: "numeric" })}`);
+const growthText = (g) => (g?.partial ? sinceText(g.since) : RANGE_TEXT[state.range]);
+const aggText = (x) => (x?.since ? sinceText(x.since) : RANGE_TEXT[state.range]);
+// « +1 abonné », « +2 abonnés »
+const unitFor = (unit, n) => (Math.abs(n) === 1 ? unit.replace(/s$/, "") : unit);
 const PERIOD_TEXT = EN
   ? { "7d": "last 7 days", "30d": "last 30 days", "90d": "last 90 days", "1y": "last 12 months", all: "full history" }
   : { "7d": "7 derniers jours", "30d": "30 derniers jours", "90d": "90 derniers jours", "1y": "12 derniers mois", all: "tout l'historique" };
@@ -224,7 +230,7 @@ function renderStats() {
 const tile = (icn, label, value, { sub = "", delta = null, meter = null, extra = "" } = {}) => ({ icn, label, value, sub, delta, meter, extra });
 
 function groupsFor(p, d) {
-  const m = d.metrics, a = d.agg || {}, r = RANGE_TEXT[state.range], g = d.growth;
+  const m = d.metrics, a = d.agg || {}, g = d.growth, r = growthText(g);
   const followers = tile("people", PF[p].unit, num(m.followers), {
     delta: g?.pct != null && g.abs !== 0 ? `${g.abs > 0 ? "+" : "−"}${pctText(Math.abs(g.pct))} ${r}` : null,
   });
@@ -259,7 +265,7 @@ function groupsFor(p, d) {
       ["Live", [
         tile("play", L("Statut", "Status"), l?.live ? L("En live", "Live now") : L("Hors ligne", "Offline"), { extra: l?.live && l.title ? `<div class="sub">${esc(l.title)}${l.game ? " · " + esc(l.game) : ""}</div>` : "" }),
         tile("people", L("Spectateurs actuels", "Current viewers"), l?.live ? num(l.viewers) : "0"),
-        tile("people", L("Pic de spectateurs", "Peak viewers"), num(a.viewers?.max), { sub: r }),
+        tile("people", L("Pic de spectateurs", "Peak viewers"), num(a.viewers?.max), { sub: aggText(a.viewers) }),
       ]],
       ...(m.avg_views != null ? [[L("Rediffusions", "Past broadcasts"), [tile("eye", L("Vues moyennes", "Average views"), num(m.avg_views), { sub: L("10 derniers lives", "last 10 streams") })]]] : []),
     ];
@@ -289,8 +295,8 @@ function groupsFor(p, d) {
         tile("smile", L("Taux de présence", "Presence rate"), presence == null ? "—" : pctText(presence), { meter: presence }),
       ]],
       [L("Activité", "Activity"), [
-        tile("trend", L("Pic en ligne", "Peak online"), num(a.online?.max), { sub: r }),
-        tile("people", L("Moyenne en ligne", "Average online"), num(a.online?.avg), { sub: r }),
+        tile("trend", L("Pic en ligne", "Peak online"), num(a.online?.max), { sub: aggText(a.online) }),
+        tile("people", L("Moyenne en ligne", "Average online"), num(a.online?.avg), { sub: aggText(a.online) }),
         gained,
       ]],
       [L("Serveur", "Server"), [
@@ -345,7 +351,7 @@ function renderDetail() {
   const g = d.growth;
   $("pBanner").hidden = !(g && g.abs > 0);
   if (g && g.abs > 0) {
-    $("pBanner").innerHTML = `${ui("check")}<div><b>${L("En croissance", "Growing")}</b><br>${esc(handleOf(p))} ${L("a gagné", "gained")} <b>${signed(g.abs)} ${def.unit}</b>${g.pct != null ? ` (+${pctText(g.pct)})` : ""} ${RANGE_TEXT[state.range]}.</div>`;
+    $("pBanner").innerHTML = `${ui("check")}<div><b>${L("En croissance", "Growing")}</b><br>${esc(handleOf(p))} ${L("a gagné", "gained")} <b>${signed(g.abs)} ${unitFor(def.unit, g.abs)}</b>${g.pct != null ? ` (+${pctText(g.pct)})` : ""} ${growthText(g)}.</div>`;
   }
 
   // Chiffres manuels : pas de coche « vérifié » et pas de cases vides (pas d'historique)
@@ -411,10 +417,8 @@ function renderChart() {
   $("chartEmpty").hidden = !empty;
   $("chart").parentElement.hidden = empty;
   // Courbe plus courte que la période choisie (TikTok n'a pas d'historique, Instagram seulement 30 jours) : on le dit
-  const wanted = { "7d": 7, "30d": 30, "90d": 90, "1y": 365 }[state.range];
-  const days = empty ? 0 : (series.at(-1)[0] - series[0][0]) / 86400;
   const note = $("chartNote");
-  note.hidden = empty || !wanted || days >= wanted * 0.8;
+  note.hidden = empty || !P[p]?.growth?.partial;
   if (!note.hidden) {
     const d0 = new Date(series[0][0] * 1000).toLocaleDateString(LOCALE, { day: "numeric", month: "long", year: "numeric" });
     note.textContent = L(`Historique disponible depuis le ${d0} : la courbe s'allonge chaque jour.`, `History available since ${d0}: the chart grows every day.`);
