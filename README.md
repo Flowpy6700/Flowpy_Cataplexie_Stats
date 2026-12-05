@@ -7,13 +7,17 @@ Il tourne comme un **service de ton projet Railway existant** et réutilise ta b
 
 - Toutes les **15 minutes**, le service interroge chaque API et enregistre les chiffres dans ta base Postgres, dans deux tables `mediakit_snapshots` et `mediakit_kv`. Il ne touche jamais aux tables de ton bot. C'est cet historique qui dessine les courbes.
 - Le **statut live Twitch** (EN LIVE + spectateurs) est vérifié chaque minute quand quelqu'un regarde la page.
-- Les tokens TikTok, Instagram et Twitch sont **renouvelés automatiquement** et stockés en base.
+- Les tokens TikTok, Instagram, Twitch et Google sont **renouvelés automatiquement** et stockés en base.
+- Pour chaque plateforme, la page montre les **dernières publications** (10 dernières vidéos YouTube, rediffusions Twitch, TikTok, posts et Reels Instagram) avec vues, j'aime et commentaires, et en tire des **moyennes** et un **taux d'engagement**.
+- **Abonnés YouTube exacts** : l'API publique arrondit à 3 chiffres (1 243 → 1 240). Une fois YouTube connecté dans l'admin, le service lit YouTube Analytics (abonnés gagnés − perdus depuis la création) et affiche le chiffre exact s'il tombe dans la fourchette de l'arrondi public ; sinon il garde l'arrondi.
+- Tant que TikTok ou Instagram ne sont pas connectés, les **chiffres saisis à la main** dans l'admin s'affichent à leur place (sans courbe ni publications).
 - Une plateforme en panne n'empêche pas les autres de s'afficher.
 
 | Adresse | Rôle |
 |---|---|
 | `/` | Le media kit public |
-| `/admin?key=TON_ADMIN_KEY` | État de chaque plateforme, boutons « Connecter TikTok / Instagram », relevé manuel |
+| `/admin?key=TON_ADMIN_KEY` | État de chaque plateforme, boutons « Connecter TikTok / Instagram / YouTube », relevé manuel |
+| `/admin/profile?key=TON_ADMIN_KEY` | Modifier le profil : nom, localisation, tags, bio, studios partenaires, chiffres manuels |
 | `/api/stats?range=30d` | Les données en JSON (`7d`, `30d`, `90d`, `1y`, `all`) |
 
 ## Ajouter le service dans ton projet Railway
@@ -39,9 +43,13 @@ INSTAGRAM_CLIENT_ID=${{NOM_DU_BOT.INSTAGRAM_CLIENT_ID}}
 INSTAGRAM_CLIENT_SECRET=${{NOM_DU_BOT.INSTAGRAM_CLIENT_SECRET}}
 DISCORD_TOKEN=${{NOM_DU_BOT.DISCORD_TOKEN}}
 DISCORD_GUILD_ID=${{NOM_DU_BOT.DISCORD_GUILD_ID}}
+GOOGLE_CLIENT_ID=
+GOOGLE_CLIENT_SECRET=
 ```
 
-Les `${{...}}` sont des **références** : le service lit les valeurs de ton bot, rien n'est recopié. Si tu changes un token dans le bot, le media kit suit.
+`GOOGLE_CLIENT_ID` et `GOOGLE_CLIENT_SECRET` sont facultatifs : ils servent au nombre exact d'abonnés YouTube (voir l'étape 4).
+
+Les `${{...}}` sont des **références** (elles ne marchent qu'entre services du **même projet** Railway) : le service lit les valeurs de ton bot, rien n'est recopié. Si tu changes un token dans le bot, le media kit suit.
 `ADMIN_KEY` est le mot de passe de la page `/admin` : invente une longue phrase.
 
 Si tu n'utilises pas de Postgres « Railway » mais un `DATABASE_URL` externe, mets plutôt `DATABASE_URL=${{NOM_DU_BOT.DATABASE_URL}}`.
@@ -51,17 +59,27 @@ Si tu n'utilises pas de Postgres « Railway » mais un `DATABASE_URL` externe, m
 Service → **Settings** → **Networking** → **Generate Domain**. Tu obtiens une adresse du type `https://flowpy-cataplexie-stats-production.up.railway.app`.
 Tu peux aussi y brancher ton propre nom de domaine.
 
-### 4. Connecter TikTok et Instagram (une seule fois)
+### 4. Connecter TikTok, Instagram et YouTube (une seule fois)
 
-1. Ouvre `https://TON-ADRESSE/admin?key=TON_ADMIN_KEY`. La page affiche les deux **adresses de retour**.
-2. **TikTok** : sur developers.tiktok.com → ton app → Login Kit, ajoute l'adresse `…/auth/tiktok/callback`, et vérifie que `user.info.basic`, `user.info.profile` et `user.info.stats` sont activés. Si l'app est en Sandbox, ajoute ton compte TikTok dans « Target users ».
-3. **Instagram** : sur developers.facebook.com → ton app → Instagram → « API setup with Instagram login » → Business login settings, ajoute l'adresse `…/auth/instagram/callback`. Si l'app est en mode développement, ajoute ton compte comme « Instagram Tester » et accepte l'invitation dans l'app Instagram.
-4. Reviens sur `/admin` → **Connecter TikTok**, puis **Connecter Instagram**.
-5. **Faire un relevé maintenant** : chaque plateforme doit afficher « OK ».
+1. Ouvre `https://TON-ADRESSE/admin?key=TON_ADMIN_KEY`. La page affiche les trois **adresses de retour**. Si la clé contient `&`, `#`, `?`, `%` ou `+`, change-la : ces caractères cassent l'adresse.
+2. **TikTok** : sur developers.tiktok.com → ton app (ou sa **Sandbox**, qui a ses propres réglages) → produits **Login Kit** et **Display API**. Dans Login Kit, ajoute l'adresse `…/auth/tiktok/callback`. Les scopes doivent être `user.info.basic`, `user.info.profile`, `user.info.stats` et `video.list` (sinon TikTok refuse la connexion). En Sandbox, ajoute ton compte dans « Target users ». Clique sur **Apply changes**.
+3. **Instagram** : sur developers.facebook.com → ton app → Instagram → « Configuration de l'API avec la connexion Instagram » → étape « Configurez la connexion professionnelle Instagram » → **Paramètres de connexion professionnelle**, ajoute l'adresse `…/auth/instagram/callback` et enregistre. Le compte Instagram doit être **professionnel** (Créateur ou Entreprise). Si l'app est en mode développement, ajoute ton compte comme « Instagram Tester » et accepte l'invitation dans l'app Instagram.
+4. **YouTube (facultatif, chiffre exact)** : sur console.cloud.google.com, dans ton projet, active **YouTube Analytics API**, puis crée un **ID client OAuth** de type « Application Web » avec l'adresse de retour `…/auth/youtube/callback`. Colle l'ID client et le code secret dans `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`. Mets l'écran de consentement en **production** (en mode test, Google coupe l'accès au bout de 7 jours) ; à la connexion, Google affiche « application non validée » → Paramètres avancés → Continuer.
+5. Reviens sur `/admin` → **Connecter TikTok**, **Connecter Instagram**, **Connecter YouTube (abonnés exacts)**.
+6. **Faire un relevé maintenant** : chaque plateforme doit afficher « OK ».
 
 ## Modifier la page
 
-Bio, photo, thèmes, liens, audience (âge, genre, pays), marques, offres, e-mail : tout est dans **`public/profile.json`**.
+**Depuis l'admin** (`/admin` → « Modifier le profil »), sans toucher au code :
+- **Nom** et **localisation** ;
+- **Tags** (les pastilles sous le nom) : un sélecteur propose des catégories génériques (Gaming, Horreur, Divertissement…) puis des idées plus précises tirées des vidéos ; un clic ajoute ou retire. 5 conseillés, 12 au maximum ;
+- **Bio** ;
+- **Studios partenaires** : les studios qui t'ont envoyé une clé de jeu contre une vidéo (nom, jeu, lien du logo, lien de la vidéo). La section « Ils m'ont fait confiance » reste cachée tant que la liste est vide ;
+- **Chiffres manuels** TikTok et Instagram, en attendant leur connexion.
+
+Ce qui est enregistré dans l'admin est gardé en base et passe devant `public/profile.json`.
+
+**Dans `public/profile.json`** : photo, couverture, thème (couleurs), liens et réseaux, audience (âge, genre, pays), offres, e-mail, et les valeurs de départ des champs ci-dessus.
 Chaque modification poussée sur GitHub est redéployée automatiquement par Railway.
 
 Variables optionnelles : `YOUTUBE_CHANNEL` (par défaut ta chaîne `UCjotS7_SP6tr8ciV7mr1Pgw`), `TWITCH_LOGIN` (par défaut `flowpy_cataplexie`), `COLLECT_EVERY_MIN` (par défaut 15), `PUBLIC_URL` (si tu utilises ton propre domaine).
