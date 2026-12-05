@@ -136,7 +136,13 @@ async function saveProfile(req) {
 
 const MAX_BRANDS = 24;
 
-// Idées de tags tirées du contenu de la chaîne (classées de la plus vendeuse à la moins prioritaire)
+// Catégories génériques (comme sur les media kits Beacons), classées de la plus pertinente à la moins
+const GENERIC_TAGS = [
+  "Gaming", "Horreur", "Divertissement", "Humour", "Streaming",
+  "Jeux vidéo", "Vidéos courtes", "Communauté", "Pop culture", "Collaborations",
+  "Tech", "Lifestyle", "Anime & manga", "Musique", "Éducation",
+];
+// Idées plus précises tirées du contenu de la chaîne (classées de la plus vendeuse à la moins prioritaire)
 const SUGGESTED_TAGS = [
   "Jeux d'horreur", "Jeux indé", "Shorts gaming", "Coop entre potes", "Humour",
   "Jumpscares & réactions", "Séries let's play", "Jeux narratifs", "Collectif AFK TV", "Découvertes Steam",
@@ -181,8 +187,10 @@ button{font:inherit;font-weight:600;border:0;border-radius:8px;padding:10px 16px
   <label for="location">Localisation</label><input id="location" name="location" value="${esc(p.location)}" maxlength="80" placeholder="Laisse vide pour la cacher">
   <label>Tags</label>
   <p class="hint">Les pastilles sous ton nom (jeux, thèmes…). ${MAX_TAGS} au maximum, dans l'ordre affiché.</p>
-  <p class="hint">Idées tirées de tes vidéos, de la plus vendeuse à la moins prioritaire. Clique pour ajouter ou retirer (5 conseillés).</p>
-  <div id="sugg">${SUGGESTED_TAGS.map((t) => `<button type="button" class="sug" data-t="${esc(t)}">${esc(t)}</button>`).join("")}</div>
+  <p class="hint">Clique pour ajouter ou retirer (5 conseillés). <b>Catégories génériques</b>, comme sur les media kits Beacons :</p>
+  <div id="sugg">${GENERIC_TAGS.map((t) => `<button type="button" class="sug" data-t="${esc(t)}">${esc(t)}</button>`).join("")}
+  <p class="hint" style="width:100%;margin:8px 0 2px"><b>Plus précis</b>, tirés de tes vidéos :</p>
+  ${SUGGESTED_TAGS.map((t) => `<button type="button" class="sug" data-t="${esc(t)}">${esc(t)}</button>`).join("")}</div>
   <div id="tags">${(p.tags || []).map(tagInput).join("")}${tagInput()}</div>
   <button type="button" class="add" id="add">+ Ajouter un tag</button>
   <label for="bio">Bio</label><textarea id="bio" name="bio" maxlength="2000">${esc(p.bio)}</textarea>
