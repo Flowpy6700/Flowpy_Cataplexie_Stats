@@ -70,10 +70,14 @@ async function loadProfile() {
     $("audSource").textContent = a.source ? `Source : ${a.source}` : "";
   }
 
-  // Marques : [nom, logo (facultatif)]
-  $("brandsSec").hidden = !p.brands.length;
-  $("brands").innerHTML = p.brands.map(([b, logo]) =>
-    `<div class="brand"><span class="logo">${logo ? `<img src="${esc(logo)}" alt="">` : esc(b[0])}</span>${esc(b)}</div>`).join("");
+  // Studios partenaires : { name, game, logo, url } (l'ancien format [nom, logo] reste accepté)
+  const brands = (p.brands || []).map((b) => (Array.isArray(b) ? { name: b[0], logo: b[1] } : b)).filter((b) => b?.name);
+  $("brandsSec").hidden = !brands.length;
+  $("brands").innerHTML = brands.map((b) => {
+    const inner = `<span class="logo">${b.logo ? `<img src="${esc(b.logo)}" alt="" loading="lazy">` : esc(b.name[0])}</span>` +
+      `<span class="bname">${esc(b.name)}</span>${b.game ? `<span class="bgame">${esc(b.game)}</span>` : ""}`;
+    return b.url ? `<a class="brand" href="${esc(b.url)}" target="_blank" rel="noopener">${inner}</a>` : `<div class="brand">${inner}</div>`;
+  }).join("");
 
   $("offers").innerHTML = layout(p.offers.map(([t, pr, d]) => ({
     html: `<div class="tl">${icon(platformOf(t))}${esc(t)}</div><div class="price">${esc(pr)}</div><p>${esc(d)}</p>`, cls: "offer",

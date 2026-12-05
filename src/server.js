@@ -113,6 +113,11 @@ async function saveProfile(req) {
     bio: String(form.get("bio") ?? "").replace(/\r/g, "").trim().slice(0, 2000),
   };
   if (!edits.name) delete edits.name; // le nom ne peut pas être vide
+  // Studios partenaires : une ligne = studio, jeu, logo, lien (les liens doivent être en http/https)
+  const link = (v) => { const u = clean(v, 500); return /^https?:\/\//i.test(u) ? u : ""; };
+  const [bn, bg, bl, bu] = ["b_name", "b_game", "b_logo", "b_url"].map((k) => form.getAll(k));
+  edits.brands = bn.map((n, i) => ({ name: clean(n, 60), game: clean(bg[i], 80), logo: link(bl[i]), url: link(bu[i]) }))
+    .filter((b) => b.name).slice(0, MAX_BRANDS);
   // Chiffres saisis à la main pour les plateformes pas encore connectées (« 28 800 » ou « 28800 »)
   const int = (v) => {
     const n = parseInt(String(v ?? "").replace(/[\s.,]/g, ""), 10);
@@ -126,11 +131,20 @@ async function saveProfile(req) {
   await kvSet("profile", edits);
 }
 
+const MAX_BRANDS = 24;
+
 async function profilePage(res, url) {
   const key = encodeURIComponent(url.searchParams.get("key"));
   const p = await getProfile();
   const tagInput = (t = "") =>
     `<div class="tagrow"><input name="tag" value="${esc(t)}" maxlength="40" placeholder="Ex. MINECRAFT"><button type="button" class="del" aria-label="Supprimer ce tag">✕</button></div>`;
+  const brandRow = (b = {}) => `<fieldset class="brandrow">
+    <input name="b_name" value="${esc(b.name ?? "")}" maxlength="60" placeholder="Studio (ex. Ubisoft)">
+    <input name="b_game" value="${esc(b.game ?? "")}" maxlength="80" placeholder="Jeu (facultatif)">
+    <input name="b_logo" value="${esc(b.logo ?? "")}" maxlength="500" placeholder="Lien du logo https://… (facultatif)">
+    <input name="b_url" value="${esc(b.url ?? "")}" maxlength="500" placeholder="Lien de ta vidéo https://… (facultatif)">
+    <button type="button" class="del" aria-label="Supprimer ce studio">✕</button></fieldset>`;
+  const brands = (p.brands || []).map((b) => (Array.isArray(b) ? { name: b[0], logo: b[1] } : b));
   page(res, "Modifier le profil", `<h1>Modifier le profil</h1>
 ${url.searchParams.has("saved") ? '<p class="ok"><b>Enregistré.</b> Le media kit est à jour.</p>' : ""}
 <style>
@@ -144,6 +158,9 @@ button{font:inherit;font-weight:600;border:0;border-radius:8px;padding:10px 16px
 .add{background:#fff;border:1px dashed #16142A}
 .save{background:#16142A;color:#fff;margin-top:24px}
 .hint{color:#5E5C72;font-size:14px;margin:4px 0 8px}
+.brandrow{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;border:1px solid #DCDCE6;border-radius:8px;padding:10px;margin:0 0 10px}
+.brandrow input:nth-child(3),.brandrow input:nth-child(4){grid-column:1/3}
+.brandrow .del{grid-row:1;grid-column:3}
 </style>
 <form method="post" action="/admin/profile?key=${key}">
   <label for="name">Nom</label><input id="name" name="name" value="${esc(p.name)}" maxlength="80" required>
@@ -153,6 +170,10 @@ button{font:inherit;font-weight:600;border:0;border-radius:8px;padding:10px 16px
   <div id="tags">${(p.tags || []).map(tagInput).join("")}${tagInput()}</div>
   <button type="button" class="add" id="add">+ Ajouter un tag</button>
   <label for="bio">Bio</label><textarea id="bio" name="bio" maxlength="2000">${esc(p.bio)}</textarea>
+  <h2 style="margin-top:32px">Studios partenaires</h2>
+  <p class="hint">Les studios et éditeurs qui t'ont envoyé une clé de jeu en échange d'une vidéo ou d'un live. Le logo est un lien vers une image (clic droit sur le logo du studio → « Copier l'adresse de l'image ») ; sans logo, l'initiale s'affiche. Laisse la liste vide pour cacher la section.</p>
+  <div id="brandsBox">${brands.map(brandRow).join("")}${brandRow()}</div>
+  <button type="button" class="add" id="addBrand">+ Ajouter un studio</button>
   <h2 style="margin-top:32px">Chiffres manuels</h2>
   <p class="hint">Pour TikTok et Instagram tant qu'ils ne sont pas connectés. Dès que la connexion fonctionne, les chiffres officiels les remplacent automatiquement. Laisse vide pour ne rien afficher.</p>
   ${[
@@ -167,7 +188,12 @@ button{font:inherit;font-weight:600;border:0;border-radius:8px;padding:10px 16px
 <p><a href="/admin?key=${key}">← Retour à l'admin</a> · <a href="/" target="_blank">Voir le media kit</a></p>
 <script>
 const box = document.getElementById("tags"), tpl = ${JSON.stringify(tagInput())};
-box.addEventListener("click", (e) => { if (e.target.classList.contains("del")) e.target.parentElement.remove(); });
+const bbox = document.getElementById("brandsBox"), btpl = ${JSON.stringify(brandRow())};
+for (const b of [box, bbox]) b.addEventListener("click", (e) => { if (e.target.classList.contains("del")) e.target.parentElement.remove(); });
+document.getElementById("addBrand").addEventListener("click", () => {
+  if (bbox.children.length >= ${MAX_BRANDS}) return alert("${MAX_BRANDS} studios au maximum");
+  bbox.insertAdjacentHTML("beforeend", btpl); bbox.lastElementChild.querySelector("input").focus();
+});
 document.getElementById("add").addEventListener("click", () => {
   if (box.children.length >= ${MAX_TAGS}) return alert("${MAX_TAGS} tags au maximum");
   box.insertAdjacentHTML("beforeend", tpl); box.lastElementChild.querySelector("input").focus();
