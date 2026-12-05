@@ -309,10 +309,10 @@ export const PLATFORMS = {
       const f = await helix(e, `channels/followers?broadcaster_id=${u.id}`);
       const s = (await helix(e, `streams?user_id=${u.id}`)).data?.[0];
       const metrics = { followers: f.total, viewers: s ? s.viewer_count : 0 };
-      // Les 10 dernières vidéos (rediffusions, extraits, uploads)
+      // Les 10 derniers lives (rediffusions uniquement, sans les extraits ni les uploads)
       let posts = [];
       try {
-        const v = await helix(e, `videos?user_id=${u.id}&first=10`);
+        const v = await helix(e, `videos?user_id=${u.id}&first=10&type=archive`);
         posts = v.data.map((x) => ({
           url: x.url,
           thumb: x.thumbnail_url ? x.thumbnail_url.replace("%{width}", "440").replace("%{height}", "248") : "",

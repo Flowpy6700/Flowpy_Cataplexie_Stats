@@ -260,7 +260,7 @@ function groupsFor(p, d) {
         tile("people", L("Spectateurs actuels", "Current viewers"), l?.live ? num(l.viewers) : "0"),
         tile("people", L("Pic de spectateurs", "Peak viewers"), num(a.viewers?.max), { sub: r }),
       ]],
-      ...(m.avg_views != null ? [[L("Vidéos", "Videos"), [tile("eye", L("Vues moyennes", "Average views"), num(m.avg_views), { sub: L("10 dernières vidéos", "last 10 videos") })]]] : []),
+      ...(m.avg_views != null ? [[L("Rediffusions", "Past broadcasts"), [tile("eye", L("Vues moyennes", "Average views"), num(m.avg_views), { sub: L("10 derniers lives", "last 10 streams") })]]] : []),
     ];
   }
   if (p === "tiktok") return [
@@ -380,6 +380,8 @@ function renderDetail() {
     : posts.some((x) => x.short) || top.videos
     ? row("v", L("Dernières vidéos", "Latest videos"), posts.filter((x) => !x.short), L("Top vidéos", "Top videos"), top.videos) +
       row("s", L("Derniers Shorts", "Latest Shorts"), posts.filter((x) => x.short), "Top Shorts", top.shorts)
+    : state.sel === "twitch"
+    ? row("p", L("Derniers lives", "Latest streams"), posts)
     : row("p", L("Dernières publications", "Latest posts"), posts);
   $("pPosts").querySelectorAll("[data-row]").forEach((b) => b.addEventListener("click", () => {
     state.top[b.dataset.row] = b.dataset.top === "1";
