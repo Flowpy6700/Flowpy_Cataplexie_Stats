@@ -273,7 +273,7 @@ function groupsFor(p, d) {
   if (p === "instagram") return [
     [SUMMARY, [followers, gained, tile("play", L("Publications", "Posts"), num(m.posts))]],
     ...(m.avg_likes != null ? [[L("Publications récentes", "Recent posts"), [
-      tile("heart", L("J'aime moyens", "Average likes"), num(m.avg_likes), { sub: L("10 dernières publications", "last 10 posts") }),
+      tile("heart", L("J'aime moyens", "Average likes"), num(m.avg_likes), { sub: L("10 derniers posts et 10 derniers Reels", "last 10 posts and 10 Reels") }),
       ...(m.avg_comments != null ? [tile("chat", L("Commentaires moyens", "Average comments"), num(m.avg_comments), { sub: L("par publication", "per post") })] : []),
       ...(m.engagement != null ? [tile("smile", L("Taux d'engagement", "Engagement rate"), pctText(m.engagement), { sub: L("(j'aime + commentaires) / abonnés", "(likes + comments) / followers") })] : []),
     ]]] : []),
@@ -359,7 +359,7 @@ function renderDetail() {
   // Dernières publications : vignettes défilantes avec vues, j'aime, commentaires (YouTube : vidéos et Shorts séparés)
   const card = (x) => {
     const pill = (icn, v) => (v == null ? "" : `<span class="pill-stat">${ui(icn)}${num(v)}</span>`);
-    return `<a class="post${x.vertical ? " tall" : ""}" href="${esc(x.url)}" target="_blank" rel="noopener" title="${esc(x.title)}" style="background-image:${[x.thumb, x.thumb2].filter(Boolean).map((u) => `url('${esc(encodeURI(u).replace(/'/g, "%27"))}')`).join(",")}">
+    return `<a class="post${x.vertical ? " tall" : x.photo ? " photo" : ""}" href="${esc(x.url)}" target="_blank" rel="noopener" title="${esc(x.title)}" style="background-image:${[x.thumb, x.thumb2].filter(Boolean).map((u) => `url('${esc(encodeURI(u).replace(/'/g, "%27"))}')`).join(",")}">
       ${x.reel ? '<span class="tag-reel">Reel</span>' : ""}${x.photo ? "" : `<span class="play">${ui("play")}</span>`}
       <span class="stats">${pill("eye", x.views)}${pill("heart", x.likes)}${pill("chat", x.comments)}</span></a>`;
   };
@@ -374,7 +374,10 @@ function renderDetail() {
     return `<div class="charthead"><h3>${showTop ? topTitle : title}</h3>${seg}</div><div class="posts">${(showTop ? topList : list).map(card).join("")}</div>`;
   };
   const top = d.top || {};
-  $("pPosts").innerHTML = posts.some((x) => x.short) || top.videos
+  $("pPosts").innerHTML = state.sel === "instagram"
+    ? row("ip", L("Derniers posts", "Latest posts"), posts.filter((x) => !x.reel)) +
+      row("ir", L("Derniers Reels", "Latest Reels"), posts.filter((x) => x.reel))
+    : posts.some((x) => x.short) || top.videos
     ? row("v", L("Dernières vidéos", "Latest videos"), posts.filter((x) => !x.short), L("Top vidéos", "Top videos"), top.videos) +
       row("s", L("Derniers Shorts", "Latest Shorts"), posts.filter((x) => x.short), "Top Shorts", top.shorts)
     : row("p", L("Dernières publications", "Latest posts"), posts);

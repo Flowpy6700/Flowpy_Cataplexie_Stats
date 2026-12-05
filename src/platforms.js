@@ -345,17 +345,18 @@ export const PLATFORMS = {
         `https://graph.instagram.com/me?fields=username,name,followers_count,media_count&access_token=${encodeURIComponent(token)}`
       );
       const metrics = { followers: u.followers_count, posts: u.media_count };
-      // Les 10 dernières publications (Reels compris) avec j'aime et commentaires
+      // Les 30 dernières publications, rangées en deux lignes : 10 posts (photos, carrousels) et 10 Reels
       let posts = [];
       try {
         const m = await getJSON(
-          `https://graph.instagram.com/me/media?fields=media_type,media_product_type,thumbnail_url,media_url,permalink,like_count,comments_count,timestamp,caption&limit=10&access_token=${encodeURIComponent(token)}`
+          `https://graph.instagram.com/me/media?fields=media_type,media_product_type,thumbnail_url,media_url,permalink,like_count,comments_count,timestamp,caption&limit=30&access_token=${encodeURIComponent(token)}`
         );
-        posts = (m.data ?? []).map((x) => ({
+        const all = (m.data ?? []).map((x) => ({
           url: x.permalink, thumb: x.thumbnail_url || x.media_url, title: (x.caption || "").slice(0, 120),
           vertical: x.media_product_type === "REELS", photo: x.media_type !== "VIDEO", reel: x.media_product_type === "REELS", date: x.timestamp,
           views: null, likes: x.like_count ?? null, comments: x.comments_count ?? null,
         }));
+        posts = [...all.filter((x) => !x.reel).slice(0, 10), ...all.filter((x) => x.reel).slice(0, 10)];
         const avg = (k) => { const v = posts.map((x) => x[k]).filter((n) => n != null); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };
         metrics.avg_likes = avg("likes");
         metrics.avg_comments = avg("comments");
