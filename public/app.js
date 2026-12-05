@@ -64,6 +64,7 @@ const signed = (v, f = full.format) => `${v >= 0 ? "+" : "−"}${f(Math.abs(v))}
 const platformOf = (text) => {
   const t = String(text).toLowerCase();
   if (/\b(x|twitter)\b/.test(t)) return "x";
+  if (/\b(site|website|web)\b/.test(t)) return "web";
   return [...ORDER, "threads"].find((k) => t.includes(k)) || null;
 };
 const dateFR = (ts, o) => new Date(ts * 1000).toLocaleString(LOCALE, o);
