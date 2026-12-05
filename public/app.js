@@ -1,36 +1,71 @@
+/* ---------- Langue : ?lang=en|fr (retenu ensuite), sinon la langue du navigateur ---------- */
+const LANG = (() => {
+  const q = new URLSearchParams(location.search).get("lang");
+  if (q === "fr" || q === "en") { try { localStorage.setItem("lang", q); } catch {} return q; }
+  try { const s = localStorage.getItem("lang"); if (s === "fr" || s === "en") return s; } catch {}
+  return /^fr\b/i.test(navigator.language || "fr") ? "fr" : "en";
+})();
+const EN = LANG === "en";
+const L = (fr, en) => (EN ? en : fr);
+const LOCALE = EN ? "en-US" : "fr-FR";
+document.documentElement.lang = LANG;
+if (EN) document.querySelectorAll("[data-en]").forEach((el) => { el.textContent = el.dataset.en; });
+document.getElementById(EN ? "langEn" : "langFr")?.setAttribute("aria-current", "true");
+
+// Tags du sélecteur de l'admin traduits automatiquement ; un tag inconnu reste tel quel
+const TAG_EN = {
+  "gaming": "Gaming", "horreur": "Horror", "divertissement": "Entertainment", "humour": "Comedy", "streaming": "Streaming",
+  "jeux vidéo": "Video games", "vidéos courtes": "Short-form video", "communauté": "Community", "pop culture": "Pop culture",
+  "collaborations": "Collaborations", "tech": "Tech", "lifestyle": "Lifestyle", "anime & manga": "Anime & manga", "musique": "Music",
+  "éducation": "Education", "jeux d'horreur": "Horror games", "jeux indé": "Indie games", "shorts gaming": "Gaming Shorts",
+  "coop entre potes": "Co-op with friends", "jumpscares & réactions": "Jumpscares & reactions", "séries let's play": "Let's play series",
+  "jeux narratifs": "Story-driven games", "collectif afk tv": "AFK TV collective", "découvertes steam": "Steam discoveries",
+  "let's play commenté": "Commentary let's plays", "live twitch": "Twitch live", "communauté discord": "Discord community",
+  "simulateurs absurdes": "Absurd simulators", "soulslike": "Soulslike", "backrooms & liminal": "Backrooms & liminal",
+  "créateur francophone": "French-speaking creator", "hauts-de-france": "Northern France", "invités & collabs": "Guests & collabs",
+  "montage dynamique": "Dynamic editing",
+};
+const tagText = (t) => (EN && TAG_EN[String(t).trim().toLowerCase()]) || t;
+
 const PF = {
-  youtube:   { label: "YouTube",   unit: "abonnés" },
+  youtube:   { label: "YouTube",   unit: L("abonnés", "subscribers") },
   twitch:    { label: "Twitch",    unit: "followers" },
-  tiktok:    { label: "TikTok",    unit: "abonnés" },
-  instagram: { label: "Instagram", unit: "abonnés" },
-  discord:   { label: "Discord",   unit: "membres" },
+  tiktok:    { label: "TikTok",    unit: L("abonnés", "followers") },
+  instagram: { label: "Instagram", unit: L("abonnés", "followers") },
+  discord:   { label: "Discord",   unit: L("membres", "members") },
 };
 const ORDER = Object.keys(PF);
-const RANGES = [["7d", "7 j"], ["30d", "30 j"], ["90d", "90 j"], ["1y", "1 an"], ["all", "Tout"]];
-const RANGE_TEXT = { "7d": "sur 7 jours", "30d": "sur 30 jours", "90d": "sur 90 jours", "1y": "sur 1 an", all: "depuis le début" };
-const PERIOD_TEXT = { "7d": "7 derniers jours", "30d": "30 derniers jours", "90d": "90 derniers jours", "1y": "12 derniers mois", all: "tout l'historique" };
+const RANGES = EN
+  ? [["7d", "7d"], ["30d", "30d"], ["90d", "90d"], ["1y", "1y"], ["all", "All"]]
+  : [["7d", "7 j"], ["30d", "30 j"], ["90d", "90 j"], ["1y", "1 an"], ["all", "Tout"]];
+const RANGE_TEXT = EN
+  ? { "7d": "over 7 days", "30d": "over 30 days", "90d": "over 90 days", "1y": "over 1 year", all: "since the start" }
+  : { "7d": "sur 7 jours", "30d": "sur 30 jours", "90d": "sur 90 jours", "1y": "sur 1 an", all: "depuis le début" };
+const PERIOD_TEXT = EN
+  ? { "7d": "last 7 days", "30d": "last 30 days", "90d": "last 90 days", "1y": "last 12 months", all: "full history" }
+  : { "7d": "7 derniers jours", "30d": "30 derniers jours", "90d": "90 derniers jours", "1y": "12 derniers mois", all: "tout l'historique" };
 
 // L'adresse …/#discord ouvre directement la page Discord
 const state = { range: "30d", sel: PF[location.hash.slice(1)] ? location.hash.slice(1) : null, data: null, live: null, chart: null, profile: null, top: {} };
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
-const compact = new Intl.NumberFormat("fr-FR", { notation: "compact", maximumFractionDigits: 1 });
-const full = new Intl.NumberFormat("fr-FR");
+const compact = new Intl.NumberFormat(LOCALE, { notation: "compact", maximumFractionDigits: 1 });
+const full = new Intl.NumberFormat(LOCALE);
 const css = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 const svg = (d) => (d ? `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>` : "");
 const icon = (key) => svg(ICONS[key]);
 const ui = (key) => svg(UI[key]);
 // Chiffre exact sous 10 000 (1 260), abrégé au-delà (12,5 k)
 const num = (v) => (v == null || !Number.isFinite(v) ? "—" : Math.abs(v) < 10000 ? full.format(Math.round(v)) : compact.format(v));
-const pctText = (v) => `${v.toFixed(1).replace(".", ",")} %`;
+const pctText = (v) => (EN ? `${v.toFixed(1)}%` : `${v.toFixed(1).replace(".", ",")} %`);
 const signed = (v, f = full.format) => `${v >= 0 ? "+" : "−"}${f(Math.abs(v))}`;
 const platformOf = (text) => {
   const t = String(text).toLowerCase();
   if (/\b(x|twitter)\b/.test(t)) return "x";
   return [...ORDER, "threads"].find((k) => t.includes(k)) || null;
 };
-const dateFR = (ts, o) => new Date(ts * 1000).toLocaleString("fr-FR", o);
+const dateFR = (ts, o) => new Date(ts * 1000).toLocaleString(LOCALE, o);
 
 /* ---------- Profil (texte modifiable dans profile.json) ---------- */
 async function loadProfile() {
@@ -47,10 +82,10 @@ async function loadProfile() {
   $("name").textContent = p.name;
   $("loc").hidden = !p.location;
   $("loc").innerHTML = `${ui("pin")}<span>${esc(p.location)}</span>`;
-  $("tags").innerHTML = p.tags.map((t) => `<span class="chip">${esc(t)}</span>`).join("");
+  $("tags").innerHTML = p.tags.map((t) => `<span class="chip">${esc(tagText(t))}</span>`).join("");
 
-  $("emailLine").textContent = p.email ? `E-mail pour les partenariats : ${p.email}` : "";
-  $("bio").textContent = p.bio;
+  $("emailLine").textContent = p.email ? L(`E-mail pour les partenariats : ${p.email}`, `Business email: ${p.email}`) : "";
+  $("bio").textContent = (EN && p.bio_en) || p.bio;
   $("socials").innerHTML = (p.socials || []).map(([l, u]) =>
     `<a href="${esc(u)}" target="_blank" rel="noopener">${icon(platformOf(l))}${esc(l)}</a>`).join("");
 
@@ -67,7 +102,7 @@ async function loadProfile() {
     };
     $("ages").innerHTML = bars(a.ages);
     $("countries").innerHTML = bars(a.countries);
-    $("audSource").textContent = a.source ? `Source : ${a.source}` : "";
+    $("audSource").textContent = a.source ? `Source${EN ? ":" : " :"} ${a.source}` : "";
   }
 
   // Studios partenaires : { name, game, logo, url } (l'ancien format [nom, logo] reste accepté)
@@ -79,12 +114,12 @@ async function loadProfile() {
     return b.url ? `<a class="brand" href="${esc(b.url)}" target="_blank" rel="noopener">${inner}</a>` : `<div class="brand">${inner}</div>`;
   }).join("");
 
-  $("offers").innerHTML = layout(p.offers.map(([t, pr, d]) => ({
+  $("offers").innerHTML = layout(((EN && p.offers_en?.length) ? p.offers_en : p.offers).map(([t, pr, d]) => ({
     html: `<div class="tl">${icon(platformOf(t))}${esc(t)}</div><div class="price">${esc(pr)}</div><p>${esc(d)}</p>`, cls: "offer",
   })));
   $("email").textContent = p.email;
   $("mailto").href = $("ctaMail").href = `mailto:${p.email}`;
-  $("foot").textContent = `${p.name} · Media kit · statistiques en direct`;
+  $("foot").textContent = `${p.name} · Media kit · ${L("statistiques en direct", "live statistics")}`;
   if (state.data) renderStats();
 }
 
@@ -108,7 +143,7 @@ async function loadStats() {
     state.data = await res.json();
     renderStats();
   } catch {
-    $("status").textContent = "Impossible de charger les statistiques pour le moment.";
+    $("status").textContent = L("Impossible de charger les statistiques pour le moment.", "Statistics can't be loaded right now.");
   }
 }
 
@@ -157,7 +192,7 @@ function renderStats() {
   if (list.includes(wanted) && !state.picked) state.sel = wanted; // lien direct …/#tiktok
   if (!list.includes(state.sel)) state.sel = list.slice().sort((a, b) => (P[b].metrics.followers || 0) - (P[a].metrics.followers || 0))[0] || null;
   const last = Math.max(0, ...list.map((p) => P[p].ts || 0));
-  $("status").textContent = last ? `Dernier relevé : ${dateFR(last, { dateStyle: "long", timeStyle: "short" })}. Mise à jour automatique.` : "";
+  $("status").textContent = last ? L(`Dernier relevé : ${dateFR(last, { dateStyle: "long", timeStyle: "short" })}. Mise à jour automatique.`, `Last update: ${dateFR(last, { dateStyle: "long", timeStyle: "short" })}. Updated automatically.`) : "";
   renderDetail();
 }
 
@@ -169,78 +204,80 @@ function groupsFor(p, d) {
   const followers = tile("people", PF[p].unit, num(m.followers), {
     delta: g?.pct != null && g.abs !== 0 ? `${g.abs > 0 ? "+" : "−"}${pctText(Math.abs(g.pct))} ${r}` : null,
   });
-  const gained = tile("trend", "Nouveaux " + PF[p].unit, g ? signed(g.abs) : "—", { sub: r });
+  const gained = tile("trend", L("Nouveaux " + PF[p].unit, "New " + PF[p].unit), g ? signed(g.abs) : "—", { sub: r });
   const per = (total, count) => (total != null && count ? total / count : null);
 
+  const ENG = L("(j'aime + commentaires) / vues", "(likes + comments) / views");
+  const SUMMARY = L("Résumé", "Overview");
   const recent = (m.avg_views != null) && [
-    tile("eye", "Vues moyennes", num(m.avg_views), { sub: "10 dernières vidéos" }),
-    ...(m.avg_likes != null ? [tile("heart", "J'aime moyens", num(m.avg_likes), { sub: "par vidéo" })] : []),
-    ...(m.engagement != null ? [tile("smile", "Taux d'engagement", pctText(m.engagement), { sub: "(j'aime + commentaires) / vues" })] : []),
+    tile("eye", L("Vues moyennes", "Average views"), num(m.avg_views), { sub: L("10 dernières vidéos", "last 10 videos") }),
+    ...(m.avg_likes != null ? [tile("heart", L("J'aime moyens", "Average likes"), num(m.avg_likes), { sub: L("par vidéo", "per video") })] : []),
+    ...(m.engagement != null ? [tile("smile", L("Taux d'engagement", "Engagement rate"), pctText(m.engagement), { sub: ENG })] : []),
   ];
   if (p === "youtube") return [
-    ["Résumé", [
-      followers, gained, tile("eye", "Vues totales", num(m.views)),
-      tile("play", "Vidéos", num(m.videos)), tile("eye", "Vues par vidéo", num(per(m.views, m.videos)), { sub: "depuis la création" }),
+    [SUMMARY, [
+      followers, gained, tile("eye", L("Vues totales", "Total views"), num(m.views)),
+      tile("play", L("Vidéos", "Videos"), num(m.videos)), tile("eye", L("Vues par vidéo", "Views per video"), num(per(m.views, m.videos)), { sub: L("depuis la création", "all time") }),
     ]],
-    ...(recent ? [["Vidéos récentes", recent]] : []),
-    ...(m.shorts_avg_views != null ? [["Shorts récents", [
-      tile("eye", "Vues moyennes", num(m.shorts_avg_views), { sub: "10 derniers Shorts" }),
-      ...(m.shorts_avg_likes != null ? [tile("heart", "J'aime moyens", num(m.shorts_avg_likes), { sub: "par Short" })] : []),
-      ...(m.shorts_engagement != null ? [tile("smile", "Taux d'engagement", pctText(m.shorts_engagement), { sub: "(j'aime + commentaires) / vues" })] : []),
+    ...(recent ? [[L("Vidéos récentes", "Recent videos"), recent]] : []),
+    ...(m.shorts_avg_views != null ? [[L("Shorts récents", "Recent Shorts"), [
+      tile("eye", L("Vues moyennes", "Average views"), num(m.shorts_avg_views), { sub: L("10 derniers Shorts", "last 10 Shorts") }),
+      ...(m.shorts_avg_likes != null ? [tile("heart", L("J'aime moyens", "Average likes"), num(m.shorts_avg_likes), { sub: L("par Short", "per Short") })] : []),
+      ...(m.shorts_engagement != null ? [tile("smile", L("Taux d'engagement", "Engagement rate"), pctText(m.shorts_engagement), { sub: ENG })] : []),
     ]]] : []),
   ];
   if (p === "twitch") {
     const l = state.live;
     return [
-      ["Résumé", [followers, gained]],
+      [SUMMARY, [followers, gained]],
       ["Live", [
-        tile("play", "Statut", l?.live ? "En live" : "Hors ligne", { extra: l?.live && l.title ? `<div class="sub">${esc(l.title)}${l.game ? " · " + esc(l.game) : ""}</div>` : "" }),
-        tile("people", "Spectateurs actuels", l?.live ? num(l.viewers) : "0"),
-        tile("people", "Pic de spectateurs", num(a.viewers?.max), { sub: r }),
+        tile("play", L("Statut", "Status"), l?.live ? L("En live", "Live now") : L("Hors ligne", "Offline"), { extra: l?.live && l.title ? `<div class="sub">${esc(l.title)}${l.game ? " · " + esc(l.game) : ""}</div>` : "" }),
+        tile("people", L("Spectateurs actuels", "Current viewers"), l?.live ? num(l.viewers) : "0"),
+        tile("people", L("Pic de spectateurs", "Peak viewers"), num(a.viewers?.max), { sub: r }),
       ]],
-      ...(m.avg_views != null ? [["Vidéos", [tile("eye", "Vues moyennes", num(m.avg_views), { sub: "10 dernières vidéos" })]]] : []),
+      ...(m.avg_views != null ? [[L("Vidéos", "Videos"), [tile("eye", L("Vues moyennes", "Average views"), num(m.avg_views), { sub: L("10 dernières vidéos", "last 10 videos") })]]] : []),
     ];
   }
   if (p === "tiktok") return [
-    ["Résumé", [
-      followers, gained, tile("heart", "J'aime", num(m.likes)),
-      tile("play", "Vidéos", num(m.videos)), tile("heart", "J'aime par vidéo", num(per(m.likes, m.videos)), { sub: "depuis la création" }),
+    [SUMMARY, [
+      followers, gained, tile("heart", L("J'aime", "Likes"), num(m.likes)),
+      tile("play", L("Vidéos", "Videos"), num(m.videos)), tile("heart", L("J'aime par vidéo", "Likes per video"), num(per(m.likes, m.videos)), { sub: L("depuis la création", "all time") }),
     ]],
-    ...(recent ? [["Vidéos récentes", recent]] : []),
+    ...(recent ? [[L("Vidéos récentes", "Recent videos"), recent]] : []),
   ];
   if (p === "instagram") return [
-    ["Résumé", [followers, gained, tile("play", "Publications", num(m.posts))]],
-    ...(m.avg_likes != null ? [["Publications récentes", [
-      tile("heart", "J'aime moyens", num(m.avg_likes), { sub: "10 dernières publications" }),
-      ...(m.avg_comments != null ? [tile("chat", "Commentaires moyens", num(m.avg_comments), { sub: "par publication" })] : []),
-      ...(m.engagement != null ? [tile("smile", "Taux d'engagement", pctText(m.engagement), { sub: "(j'aime + commentaires) / abonnés" })] : []),
+    [SUMMARY, [followers, gained, tile("play", L("Publications", "Posts"), num(m.posts))]],
+    ...(m.avg_likes != null ? [[L("Publications récentes", "Recent posts"), [
+      tile("heart", L("J'aime moyens", "Average likes"), num(m.avg_likes), { sub: L("10 dernières publications", "last 10 posts") }),
+      ...(m.avg_comments != null ? [tile("chat", L("Commentaires moyens", "Average comments"), num(m.avg_comments), { sub: L("par publication", "per post") })] : []),
+      ...(m.engagement != null ? [tile("smile", L("Taux d'engagement", "Engagement rate"), pctText(m.engagement), { sub: L("(j'aime + commentaires) / abonnés", "(likes + comments) / followers") })] : []),
     ]]] : []),
   ];
   if (p === "discord") {
     const presence = m.followers ? (m.online / m.followers) * 100 : null;
     const created = d.info.created;
     return [
-      ["Résumé", [
+      [SUMMARY, [
         followers,
-        tile("smile", "En ligne", num(m.online), { sub: "en ce moment" }),
-        tile("smile", "Taux de présence", presence == null ? "—" : pctText(presence), { meter: presence }),
+        tile("smile", L("En ligne", "Online"), num(m.online), { sub: L("en ce moment", "right now") }),
+        tile("smile", L("Taux de présence", "Presence rate"), presence == null ? "—" : pctText(presence), { meter: presence }),
       ]],
-      ["Activité", [
-        tile("trend", "Pic en ligne", num(a.online?.max), { sub: r }),
-        tile("people", "Moyenne en ligne", num(a.online?.avg), { sub: r }),
+      [L("Activité", "Activity"), [
+        tile("trend", L("Pic en ligne", "Peak online"), num(a.online?.max), { sub: r }),
+        tile("people", L("Moyenne en ligne", "Average online"), num(a.online?.avg), { sub: r }),
         gained,
       ]],
-      ["Serveur", [
-        tile("star", "Boosts", num(m.boosts), { sub: `niveau ${d.info.boost_tier ?? 0}` }),
-        tile("chat", "Salons textuels", num(m.text_channels)),
-        tile("mic", "Salons vocaux", num(m.voice_channels)),
-        tile("tag", "Rôles", num(m.roles)),
-        tile("smile", "Émojis", num(m.emojis)),
-        tile("clock", "Créé le", created ? dateFR(created, { day: "numeric", month: "short", year: "numeric" }) : "—"),
+      [L("Serveur", "Server"), [
+        tile("star", "Boosts", num(m.boosts), { sub: L(`niveau ${d.info.boost_tier ?? 0}`, `level ${d.info.boost_tier ?? 0}`) }),
+        tile("chat", L("Salons textuels", "Text channels"), num(m.text_channels)),
+        tile("mic", L("Salons vocaux", "Voice channels"), num(m.voice_channels)),
+        tile("tag", L("Rôles", "Roles"), num(m.roles)),
+        tile("smile", L("Émojis", "Emojis"), num(m.emojis)),
+        tile("clock", L("Créé le", "Created"), created ? dateFR(created, { day: "numeric", month: "short", year: "numeric" }) : "—"),
       ]],
     ];
   }
-  return [["Résumé", [followers]]];
+  return [[SUMMARY, [followers]]];
 }
 
 function tileHTML(t) {
@@ -267,21 +304,22 @@ function renderDetail() {
 
   $("pName").textContent = def.label;
   $("pHandle").textContent = p === "discord" ? d.info.name || "" : d.info.handle || "";
-  const manualDate = typeof d.manual === "string" ? new Date(d.manual).toLocaleDateString("fr-FR", { day: "numeric", month: "short" }) : "";
+  const manualDate = typeof d.manual === "string" ? new Date(d.manual).toLocaleDateString(LOCALE, { day: "numeric", month: "short" }) : "";
+  const shortDate = d.ts ? dateFR(d.ts, { day: "numeric", month: "short" }) : "";
   $("pSync").innerHTML = d.manual
-    ? `Chiffres déclarés${manualDate ? ` le ${esc(manualDate)}` : ""}`
+    ? L(`Chiffres déclarés${manualDate ? ` le ${esc(manualDate)}` : ""}`, `Self-reported figures${manualDate ? ` (${esc(manualDate)})` : ""}`)
     : d.ts
-      ? `${ui("check")}Synchronisé avec ${def.label} le ${esc(dateFR(d.ts, { day: "numeric", month: "short" }))}`
-      : `En attente de ${def.label}`;
+      ? `${ui("check")}${L(`Synchronisé avec ${def.label} le ${esc(shortDate)}`, `Synced with ${def.label} on ${esc(shortDate)}`)}`
+      : L(`En attente de ${def.label}`, `Waiting for ${def.label}`);
   $("pPeriod").textContent = d.manual
-    ? `Synchronisation automatique bientôt disponible`
-    : `Données des ${PERIOD_TEXT[state.range]}${d.ts ? ` / Mis à jour le ${dateFR(d.ts, { day: "numeric", month: "short" })}` : ""}`;
+    ? L("Synchronisation automatique bientôt disponible", "Automatic sync coming soon")
+    : L(`Données des ${PERIOD_TEXT[state.range]}${d.ts ? ` / Mis à jour le ${shortDate}` : ""}`, `Data from the ${PERIOD_TEXT[state.range]}${d.ts ? ` / Updated ${shortDate}` : ""}`);
 
   // Bandeau vert quand ça progresse (uniquement des faits mesurés)
   const g = d.growth;
   $("pBanner").hidden = !(g && g.abs > 0);
   if (g && g.abs > 0) {
-    $("pBanner").innerHTML = `${ui("check")}<div><b>En croissance</b><br>${esc(handleOf(p))} a gagné <b>${signed(g.abs)} ${def.unit}</b>${g.pct != null ? ` (+${pctText(g.pct)})` : ""} ${RANGE_TEXT[state.range]}.</div>`;
+    $("pBanner").innerHTML = `${ui("check")}<div><b>${L("En croissance", "Growing")}</b><br>${esc(handleOf(p))} ${L("a gagné", "gained")} <b>${signed(g.abs)} ${def.unit}</b>${g.pct != null ? ` (+${pctText(g.pct)})` : ""} ${RANGE_TEXT[state.range]}.</div>`;
   }
 
   // Chiffres manuels : pas de coche « vérifié » et pas de cases vides (pas d'historique)
@@ -292,7 +330,6 @@ function renderDetail() {
       html: d.manual ? tileHTML(t).replace(/<svg class="ico chk"[\s\S]*?<\/svg>/, "") : tileHTML(t),
     })))}</div>`).join("");
 
-  // Dernières publications : vignettes défilantes avec vues, j'aime, commentaires
   const posts = (d.posts || []).filter((x) => x.thumb);
   // Dernières publications : vignettes défilantes avec vues, j'aime, commentaires (YouTube : vidéos et Shorts séparés)
   const card = (x) => {
@@ -306,16 +343,16 @@ function renderDetail() {
     if (!list.length && !topList?.length) return "";
     const showTop = topList?.length && state.top[id];
     const seg = topList?.length
-      ? `<div class="seg" role="group" aria-label="${esc(title)}">${[["0", "Récentes"], ["1", "Top"]].map(([v, l]) =>
+      ? `<div class="seg" role="group" aria-label="${esc(title)}">${[["0", L("Récentes", "Recent")], ["1", "Top"]].map(([v, l]) =>
           `<button type="button" data-row="${id}" data-top="${v}" aria-pressed="${String(!!showTop === (v === "1"))}">${l}</button>`).join("")}</div>`
       : "";
     return `<div class="charthead"><h3>${showTop ? topTitle : title}</h3>${seg}</div><div class="posts">${(showTop ? topList : list).map(card).join("")}</div>`;
   };
   const top = d.top || {};
   $("pPosts").innerHTML = posts.some((x) => x.short) || top.videos
-    ? row("v", "Dernières vidéos", posts.filter((x) => !x.short), "Top vidéos", top.videos) +
-      row("s", "Derniers Shorts", posts.filter((x) => x.short), "Top Shorts", top.shorts)
-    : row("p", "Dernières publications", posts);
+    ? row("v", L("Dernières vidéos", "Latest videos"), posts.filter((x) => !x.short), L("Top vidéos", "Top videos"), top.videos) +
+      row("s", L("Derniers Shorts", "Latest Shorts"), posts.filter((x) => x.short), "Top Shorts", top.shorts)
+    : row("p", L("Dernières publications", "Latest posts"), posts);
   $("pPosts").querySelectorAll("[data-row]").forEach((b) => b.addEventListener("click", () => {
     state.top[b.dataset.row] = b.dataset.top === "1";
     renderDetail();
@@ -332,19 +369,19 @@ function renderChart() {
   const P = state.data?.platforms || {};
   const p = state.sel;
   const series = (p && P[p]?.series.followers) || [];
-  $("chartTitle").textContent = p ? `Croissance des ${PF[p].unit}` : "Croissance";
+  $("chartTitle").textContent = p ? L(`Croissance des ${PF[p].unit}`, `${PF[p].unit[0].toUpperCase()}${PF[p].unit.slice(1)} growth`) : L("Croissance", "Growth");
 
   const empty = series.length < 2;
   $("chartEmpty").textContent = P[p]?.manual
-    ? `La courbe apparaîtra une fois ${PF[p].label} connecté.`
-    : "La courbe apparaîtra après quelques relevés (un toutes les 15 minutes).";
+    ? L(`La courbe apparaîtra une fois ${PF[p].label} connecté.`, `The chart will appear once ${PF[p].label} is connected.`)
+    : L("La courbe apparaîtra après quelques relevés (un toutes les 15 minutes).", "The chart will appear after a few data points (one every 15 minutes).");
   $("chartEmpty").hidden = !empty;
   $("chart").parentElement.hidden = empty;
   if (empty || !window.Chart) return;
 
   const color = css("--accent"), ink = css("--muted"), grid = "rgba(21,21,46,.08)";
   const span = series.at(-1)[0] - series[0][0];
-  const fmtDate = (t) => new Date(t).toLocaleDateString("fr-FR", span < 2 * 86400 ? { hour: "2-digit", minute: "2-digit" } : { day: "numeric", month: "short" });
+  const fmtDate = (t) => new Date(t).toLocaleDateString(LOCALE, span < 2 * 86400 ? { hour: "2-digit", minute: "2-digit" } : { day: "numeric", month: "short" });
   const data = series.map(([t, v]) => ({ x: t * 1000, y: v }));
 
   if (state.chart) state.chart.destroy();
@@ -357,7 +394,7 @@ function renderChart() {
       interaction: { mode: "index", intersect: false },
       plugins: {
         legend: { display: false },
-        tooltip: { callbacks: { title: (it) => new Date(it[0].parsed.x).toLocaleString("fr-FR", { dateStyle: "medium", timeStyle: "short" }), label: (it) => `${full.format(it.parsed.y)} ${PF[p].unit}` } },
+        tooltip: { callbacks: { title: (it) => new Date(it[0].parsed.x).toLocaleString(LOCALE, { dateStyle: "medium", timeStyle: "short" }), label: (it) => `${full.format(it.parsed.y)} ${PF[p].unit}` } },
       },
       scales: {
         x: { type: "linear", min: data[0].x, max: data.at(-1).x, grid: { display: false }, ticks: { color: ink, maxTicksLimit: 6, callback: fmtDate, font: { family: "Poppins" } } },
@@ -372,7 +409,7 @@ $("copy").addEventListener("click", () => {
   const btn = $("copy");
   try {
     navigator.clipboard.writeText($("email").textContent).then(() => {
-      btn.textContent = "Copié"; setTimeout(() => (btn.textContent = "Copier"), 1600);
+      btn.textContent = L("Copié", "Copied"); setTimeout(() => (btn.textContent = L("Copier", "Copy")), 1600);
     }, () => {});
   } catch { /* navigateur sans presse-papiers */ }
 });

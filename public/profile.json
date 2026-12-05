@@ -11,6 +11,7 @@
     "Communauté Discord"
   ],
   "bio": "Créateur de contenu en live sur Twitch et en vidéo sur YouTube, TikTok et Instagram. Une communauté soudée qui se retrouve aussi sur Discord.",
+  "bio_en": "Content creator streaming live on Twitch and making videos on YouTube, TikTok and Instagram. A close-knit community that also hangs out on Discord.",
   "email": "cataplexiepro@gmail.com",
   "links": {
     "youtube": "https://www.youtube.com/channel/UCjotS7_SP6tr8ciV7mr1Pgw?sub_confirmation=1",
@@ -71,6 +72,28 @@
       "Reel Instagram",
       "Sur demande",
       "1 Reel + partage en story"
+    ]
+  ],
+  "offers_en": [
+    [
+      "YouTube video",
+      "On request",
+      "Dedicated integration or placement in a video"
+    ],
+    [
+      "Twitch live",
+      "On request",
+      "Your brand featured during a live stream"
+    ],
+    [
+      "TikTok video",
+      "On request",
+      "1 video, 30 to 60 s"
+    ],
+    [
+      "Instagram Reel",
+      "On request",
+      "1 Reel + story share"
     ]
   ],
   "theme": {},

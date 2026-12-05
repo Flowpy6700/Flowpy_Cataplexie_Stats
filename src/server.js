@@ -115,6 +115,7 @@ async function saveProfile(req) {
     tags,
     // La bio garde ses retours à la ligne
     bio: String(form.get("bio") ?? "").replace(/\r/g, "").trim().slice(0, 2000),
+    bio_en: String(form.get("bio_en") ?? "").replace(/\r/g, "").trim().slice(0, 2000),
   };
   if (!edits.name) delete edits.name; // le nom ne peut pas être vide
   // Studios partenaires : une ligne = studio, jeu, logo, lien (les liens doivent être en http/https)
@@ -195,6 +196,9 @@ button{font:inherit;font-weight:600;border:0;border-radius:8px;padding:10px 16px
   <div id="tags">${(p.tags || []).map(tagInput).join("")}${tagInput()}</div>
   <button type="button" class="add" id="add">+ Ajouter un tag</button>
   <label for="bio">Bio</label><textarea id="bio" name="bio" maxlength="2000">${esc(p.bio)}</textarea>
+  <label for="bio_en">Bio en anglais</label>
+  <p class="hint">Affichée sur la version anglaise de la page (…/?lang=en). Laisse vide pour afficher la bio française.</p>
+  <textarea id="bio_en" name="bio_en" maxlength="2000">${esc(p.bio_en)}</textarea>
   <h2 style="margin-top:32px">Studios partenaires</h2>
   <p class="hint">Les studios et éditeurs qui t'ont envoyé une clé de jeu en échange d'une vidéo ou d'un live. Le logo est un lien vers une image (clic droit sur le logo du studio → « Copier l'adresse de l'image ») ; sans logo, l'initiale s'affiche. Laisse la liste vide pour cacher la section.</p>
   <div id="brandsBox">${brands.map(brandRow).join("")}${brandRow()}</div>

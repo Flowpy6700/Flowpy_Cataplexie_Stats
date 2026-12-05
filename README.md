@@ -12,10 +12,12 @@ Il tourne comme un **service de ton projet Railway existant** et réutilise ta b
 - **Abonnés YouTube exacts** : l'API publique arrondit à 3 chiffres (1 243 → 1 240). Une fois YouTube connecté dans l'admin, le service lit YouTube Analytics (abonnés gagnés − perdus depuis la création) et affiche le chiffre exact s'il tombe dans la fourchette de l'arrondi public ; sinon il garde l'arrondi.
 - Tant que TikTok ou Instagram ne sont pas connectés, les **chiffres saisis à la main** dans l'admin s'affichent à leur place (sans courbe ni publications).
 - Une plateforme en panne n'empêche pas les autres de s'afficher.
+- **Deux langues** : un bouton FR / EN en haut à droite. Sans choix, la page suit la langue du navigateur, puis retient le dernier choix. Les textes de la page, les chiffres (1,240 / 1 240) et les dates s'adaptent ; les tags du sélecteur sont traduits automatiquement, la bio anglaise se règle dans l'admin.
 
 | Adresse | Rôle |
 |---|---|
-| `/` | Le media kit public |
+| `/` | Le media kit public (en français ou en anglais selon la langue du navigateur) |
+| `/?lang=en` | Le media kit en anglais, à envoyer aux studios étrangers (`/?lang=fr` pour le français) |
 | `/admin?key=TON_ADMIN_KEY` | État de chaque plateforme, boutons « Connecter TikTok / Instagram / YouTube », relevé manuel |
 | `/admin/profile?key=TON_ADMIN_KEY` | Modifier le profil : nom, localisation, tags, bio, studios partenaires, chiffres manuels |
 | `/api/stats?range=30d` | Les données en JSON (`7d`, `30d`, `90d`, `1y`, `all`) |
@@ -73,13 +75,13 @@ Tu peux aussi y brancher ton propre nom de domaine.
 **Depuis l'admin** (`/admin` → « Modifier le profil »), sans toucher au code :
 - **Nom** et **localisation** ;
 - **Tags** (les pastilles sous le nom) : un sélecteur propose des catégories génériques (Gaming, Horreur, Divertissement…) puis des idées plus précises tirées des vidéos ; un clic ajoute ou retire. 5 conseillés, 12 au maximum ;
-- **Bio** ;
+- **Bio** et **bio en anglais** (version `?lang=en` ; vide = bio française) ;
 - **Studios partenaires** : les studios qui t'ont envoyé une clé de jeu contre une vidéo (nom, jeu, lien du logo, lien de la vidéo). La section « Ils m'ont fait confiance » reste cachée tant que la liste est vide ;
 - **Chiffres manuels** TikTok et Instagram, en attendant leur connexion.
 
 Ce qui est enregistré dans l'admin est gardé en base et passe devant `public/profile.json`.
 
-**Dans `public/profile.json`** : photo, couverture, thème (couleurs), liens et réseaux, audience (âge, genre, pays), offres, e-mail, et les valeurs de départ des champs ci-dessus.
+**Dans `public/profile.json`** : photo, couverture, thème (couleurs), liens et réseaux, audience (âge, genre, pays), offres (`offers`, et `offers_en` pour l'anglais), e-mail, et les valeurs de départ des champs ci-dessus.
 Chaque modification poussée sur GitHub est redéployée automatiquement par Railway. La page, les scripts et les styles sont revérifiés à chaque visite : une mise à jour s’affiche sans vider le cache du navigateur.
 
 Variables optionnelles : `YOUTUBE_CHANNEL` (par défaut ta chaîne `UCjotS7_SP6tr8ciV7mr1Pgw`), `TWITCH_LOGIN` (par défaut `flowpy_cataplexie`), `COLLECT_EVERY_MIN` (par défaut 15), `PUBLIC_URL` (si tu utilises ton propre domaine).

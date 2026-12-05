@@ -36,6 +36,13 @@ button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px;max-width:640px}
 .chip{border:1px solid rgba(14,23,44,.5);border-radius:40px;padding:12px 20px;font-size:16px;font-weight:600;letter-spacing:-.42px;text-transform:uppercase;line-height:22.4px}
 
+/* Choix de la langue, en haut à droite */
+.langbar{position:relative;z-index:2;display:flex;justify-content:flex-end;gap:4px;padding-top:16px}
+.langbar a{font-size:13px;font-weight:600;text-decoration:none;padding:6px 10px;border-radius:8px;color:var(--muted)}
+.langbar a:hover{color:var(--ink)}
+.langbar a[aria-current="true"]{background:var(--ink);color:var(--bg)}
+.langbar + .hero-grid{padding-top:94px}
+
 /* Carte « Travaillons ensemble » */
 .collab{background:var(--card);border-top:4px solid var(--accent);padding:24px;margin-top:146px}
 .collab h2{font-size:22px;font-weight:600}
