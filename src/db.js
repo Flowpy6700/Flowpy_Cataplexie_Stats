@@ -18,6 +18,22 @@ export async function ensureSchema() {
   await q("CREATE INDEX IF NOT EXISTS mediakit_snapshots_idx ON mediakit_snapshots (platform, metric, ts)");
   await q("CREATE INDEX IF NOT EXISTS mediakit_snapshots_ts_idx ON mediakit_snapshots (ts)");
   await q("CREATE TABLE IF NOT EXISTS mediakit_kv (k TEXT PRIMARY KEY, v TEXT NOT NULL, updated BIGINT NOT NULL)");
+  await q(`CREATE TABLE IF NOT EXISTS mediakit_messages (
+    id SERIAL PRIMARY KEY, ts BIGINT NOT NULL, name TEXT NOT NULL, brand TEXT NOT NULL, email TEXT NOT NULL,
+    budget INTEGER, details TEXT NOT NULL, lang TEXT NOT NULL)`);
+}
+
+/* ---------- Messages du formulaire « Travaillons ensemble » ---------- */
+export async function insertMessage(m) {
+  await q("INSERT INTO mediakit_messages (ts, name, brand, email, budget, details, lang) VALUES ($1, $2, $3, $4, $5, $6, $7)",
+    [now(), m.name, m.brand, m.email, m.budget, m.details, m.lang]);
+}
+export async function listMessages(limit = 200) {
+  const { rows } = await q("SELECT * FROM mediakit_messages ORDER BY ts DESC LIMIT $1", [limit]);
+  return rows.map((r) => ({ ...r, ts: Number(r.ts) }));
+}
+export async function deleteMessage(id) {
+  await q("DELETE FROM mediakit_messages WHERE id = $1", [id]);
 }
 
 export async function kvGet(k) {

@@ -180,3 +180,27 @@ footer{padding-block:20px 48px;font-size:13px;color:var(--muted)}
   .tile.last-odd{grid-column:auto}
   .big{font-size:32px}
 }
+
+/* Fenêtre « Travaillons ensemble » (formulaire de contact) */
+.mail .ghost{text-decoration:none}
+.modal{width:min(420px,calc(100vw - 24px));max-height:calc(100dvh - 24px);border:0;border-radius:12px;padding:20px;background:var(--card);color:var(--ink);font-family:var(--font)}
+.modal::backdrop{background:rgba(14,23,44,.45)}
+.mhead{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.mhead h2{font-size:20px;font-weight:600}
+.mclose{font-size:18px;width:32px;height:32px;border-radius:50%}
+.mclose:hover{background:rgba(14,23,44,.06)}
+.mintro{margin:8px 0 4px;font-size:15px}
+.modal label{display:block;font-weight:500;font-size:15px;margin:14px 0 6px}
+.modal input,.modal textarea{width:100%;font:inherit;font-size:15px;color:inherit;background:#fff;border:1px solid #DCDCE6;border-radius:8px;padding:10px 12px}
+.modal input:focus,.modal textarea:focus{outline:2px solid var(--accent);outline-offset:0;border-color:transparent}
+.modal textarea{min-height:100px;resize:vertical}
+.money{position:relative}
+.money span{position:absolute;left:14px;top:50%;transform:translateY(-50%);color:var(--muted)}
+.money input{padding-left:34px}
+.mcount{font-size:13px;color:var(--muted);margin-top:4px}
+.hp{position:absolute!important;left:-9999px;width:1px;height:1px;opacity:0}
+.mmsg{min-height:0;margin:10px 0 0;font-size:14px;font-weight:500}
+.mmsg:empty{display:none}
+.mmsg.ok{color:var(--up)}.mmsg.ko{color:var(--down)}
+.msend{width:100%;margin-top:14px;padding:12px}
+.msend:disabled{opacity:.6;cursor:wait}

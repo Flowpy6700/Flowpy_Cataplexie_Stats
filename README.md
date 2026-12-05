@@ -12,6 +12,7 @@ Il tourne comme un **service de ton projet Railway existant** et réutilise ta b
 - **Abonnés YouTube exacts** : l'API publique arrondit à 3 chiffres (1 243 → 1 240). Une fois YouTube connecté dans l'admin, le service lit YouTube Analytics (abonnés gagnés − perdus depuis la création) et affiche le chiffre exact s'il tombe dans la fourchette de l'arrondi public ; sinon il garde l'arrondi.
 - Tant que TikTok ou Instagram ne sont pas connectés, les **chiffres saisis à la main** dans l'admin s'affichent à leur place (sans courbe ni publications).
 - Une plateforme en panne n'empêche pas les autres de s'afficher.
+- **Formulaire « Travaillons ensemble »** : le bouton « Me contacter » (et « Envoyer un message » en bas de page) ouvre une fenêtre où un studio laisse son nom, son studio, son e-mail, un budget facultatif et les détails du projet. Les messages sont gardés en base (table `mediakit_messages`) et listés dans `/admin/messages`, avec un bouton « Répondre » qui ouvre ton e-mail. Anti-spam : un champ piège invisible et 5 messages par heure au maximum depuis une même adresse. Si `DISCORD_WEBHOOK_URL` est défini, chaque message est aussi posté dans ce salon Discord.
 - **Deux langues** : un bouton FR / EN en haut à droite. Sans choix, la page suit la langue du navigateur, puis retient le dernier choix. Les textes de la page, les chiffres (1,240 / 1 240) et les dates s'adaptent ; les tags du sélecteur sont traduits automatiquement, la bio anglaise se règle dans l'admin.
 
 | Adresse | Rôle |
@@ -19,6 +20,7 @@ Il tourne comme un **service de ton projet Railway existant** et réutilise ta b
 | `/` | Le media kit public (en français ou en anglais selon la langue du navigateur) |
 | `/?lang=en` | Le media kit en anglais, à envoyer aux studios étrangers (`/?lang=fr` pour le français) |
 | `/admin?key=TON_ADMIN_KEY` | État de chaque plateforme, boutons « Connecter TikTok / Instagram / YouTube », relevé manuel |
+| `/admin/messages?key=TON_ADMIN_KEY` | Les messages reçus par le formulaire « Me contacter » : répondre ou supprimer |
 | `/admin/profile?key=TON_ADMIN_KEY` | Modifier le profil : nom, localisation, tags, bio, studios partenaires, chiffres manuels |
 | `/api/stats?range=30d` | Les données en JSON (`7d`, `30d`, `90d`, `1y`, `all`) |
 
@@ -47,9 +49,11 @@ DISCORD_TOKEN=${{NOM_DU_BOT.DISCORD_TOKEN}}
 DISCORD_GUILD_ID=${{NOM_DU_BOT.DISCORD_GUILD_ID}}
 GOOGLE_CLIENT_ID=
 GOOGLE_CLIENT_SECRET=
+DISCORD_WEBHOOK_URL=
 ```
 
 `GOOGLE_CLIENT_ID` et `GOOGLE_CLIENT_SECRET` sont facultatifs : ils servent au nombre exact d'abonnés YouTube (voir l'étape 4).
+`DISCORD_WEBHOOK_URL` est facultatif : l'adresse d'un webhook Discord (Paramètres du salon → Intégrations → Webhooks → Copier l'URL) pour être prévenu à chaque message du formulaire.
 
 Les `${{...}}` sont des **références** (elles ne marchent qu'entre services du **même projet** Railway) : le service lit les valeurs de ton bot, rien n'est recopié. Si tu changes un token dans le bot, le media kit suit.
 `ADMIN_KEY` est le mot de passe de la page `/admin` : invente une longue phrase.

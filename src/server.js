@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { extname, join, normalize } from "node:path";
 import { fileURLToPath } from "node:url";
-import { now, kvGet, kvSet, ensureSchema } from "./db.js";
+import { now, kvGet, kvSet, ensureSchema, insertMessage, listMessages, deleteMessage } from "./db.js";
 import { PLATFORMS, collectAll, twitchLive, tiktokTokenRequest, instagramExchange, googleTokenRequest } from "./platforms.js";
 import { getStats } from "./stats.js";
 
@@ -79,13 +79,87 @@ async function adminPage(res, url, base) {
   page(res, "Admin media kit", `<h1>Admin media kit</h1>
 <p>Adresses de retour (redirect URI) à déclarer dans les apps TikTok, Instagram et Google :<br>
 <code>${esc(base)}/auth/tiktok/callback</code><br><code>${esc(base)}/auth/instagram/callback</code><br><code>${esc(base)}/auth/youtube/callback</code></p>
-<p><a class="btn" href="/admin/profile?key=${key}">Modifier le profil (tags, nom, bio…)</a></p>
+<p><a class="btn" href="/admin/profile?key=${key}">Modifier le profil (tags, nom, bio…)</a>
+<a class="btn" href="/admin/messages?key=${key}">Messages reçus (${(await listMessages()).length})</a></p>
 <p><a class="btn" href="/auth/tiktok/start?key=${key}">Connecter TikTok</a>
 <a class="btn" href="/auth/instagram/start?key=${key}">Connecter Instagram</a>
 <a class="btn" href="/auth/youtube/start?key=${key}">Connecter YouTube (abonnés exacts)</a>
 <a class="btn" href="/admin/collect?key=${key}">Faire un relevé maintenant</a>
 <a class="btn" href="/">Voir le media kit</a></p>
 <table>${rows.join("")}</table>`);
+}
+
+/* ---------- Formulaire « Travaillons ensemble » ----------
+   Les messages sont gardés en base et listés dans /admin/messages.
+   Si DISCORD_WEBHOOK_URL est défini, chaque message est aussi posté dans ce salon Discord. */
+const recent = new Map(); // IP → horodatages des derniers envois (anti-spam simple, en mémoire)
+const MAX_PER_HOUR = 5;
+
+async function contact(req, res) {
+  let body;
+  try { body = JSON.parse(await readBody(req, 16000)); } catch { return json(res, { error: "Formulaire invalide" }, 0, 400); }
+  const en = body.lang === "en";
+  const T = (fr, e) => (en ? e : fr);
+  const line = (v, max) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, max);
+  const m = {
+    name: line(body.name, 80), brand: line(body.brand, 80), email: line(body.email, 160),
+    details: String(body.details ?? "").replace(/\r/g, "").trim().slice(0, 10000), lang: en ? "en" : "fr",
+  };
+  const b = parseInt(String(body.budget ?? "").replace(/[^\d]/g, ""), 10);
+  m.budget = Number.isFinite(b) && b > 0 ? Math.min(b, 1e9) : null;
+  // Champ piège invisible : seuls les robots le remplissent. On répond « envoyé » sans rien garder.
+  if (line(body.website, 200)) return json(res, { ok: true });
+  if (!m.name || !m.email || !m.details)
+    return json(res, { error: T("Merci de remplir ton nom, ton e-mail et les détails du projet.", "Please fill in your name, email and project details.") }, 0, 400);
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(m.email))
+    return json(res, { error: T("Cette adresse e-mail n'a pas l'air valide.", "That email address doesn't look valid.") }, 0, 400);
+  const ip = String(req.headers["x-forwarded-for"] || req.socket.remoteAddress || "").split(",")[0].trim();
+  const hits = (recent.get(ip) || []).filter((t) => now() - t < 3600);
+  if (hits.length >= MAX_PER_HOUR)
+    return json(res, { error: T("Trop de messages envoyés. Réessaie dans une heure, ou écris-moi par e-mail.", "Too many messages sent. Try again in an hour, or email me.") }, 0, 429);
+  recent.set(ip, [...hits, now()]);
+  await insertMessage(m);
+  notifyDiscord(m).catch((e) => console.error("discord:", e.message));
+  return json(res, { ok: true });
+}
+
+async function notifyDiscord(m) {
+  if (!/^https:\/\/(discord|discordapp)\.com\/api\/webhooks\//.test(env.DISCORD_WEBHOOK_URL || "")) return;
+  const r = await fetch(env.DISCORD_WEBHOOK_URL, {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      allowed_mentions: { parse: [] }, // jamais de @everyone venant du formulaire
+      embeds: [{
+        title: `Nouveau message : ${m.brand || m.name}`.slice(0, 250), color: 0xf582ae,
+        description: m.details.slice(0, 3500),
+        fields: [
+          { name: "Nom", value: m.name, inline: true },
+          { name: "E-mail", value: m.email, inline: true },
+          ...(m.brand ? [{ name: "Studio / marque", value: m.brand, inline: true }] : []),
+          ...(m.budget ? [{ name: "Budget", value: `${m.budget.toLocaleString("fr-FR")} €`, inline: true }] : []),
+        ],
+      }],
+    }),
+  });
+  if (!r.ok) throw new Error(`Discord a répondu ${r.status}`);
+}
+
+async function messagesPage(res, url) {
+  const key = encodeURIComponent(url.searchParams.get("key"));
+  const list = await listMessages();
+  const date = (ts) => new Date(ts * 1000).toLocaleString("fr-FR", { timeZone: "Europe/Paris", dateStyle: "medium", timeStyle: "short" });
+  const reply = (m) => `mailto:${encodeURIComponent(m.email)}?subject=${encodeURIComponent(m.brand ? `Flowpy Cataplexie × ${m.brand}` : "Flowpy Cataplexie")}`;
+  page(res, "Messages", `<h1>Messages (${list.length})</h1>
+<p class="hint">Envoyés depuis le bouton « Me contacter » du media kit.${env.DISCORD_WEBHOOK_URL ? "" : " Ajoute la variable <code>DISCORD_WEBHOOK_URL</code> dans Railway pour être prévenu sur Discord à chaque message."}</p>
+${list.length ? "" : "<p>Aucun message pour l'instant.</p>"}
+${list.map((m) => `<div style="background:#fff;border:1px solid #DCDCE6;border-radius:10px;padding:14px 16px;margin:12px 0">
+  <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap"><b>${esc(m.name)}${m.brand ? ` · ${esc(m.brand)}` : ""}</b><span style="color:#5E5C72">${date(m.ts)}${m.lang === "en" ? " · EN" : ""}</span></div>
+  <div><a href="${reply(m)}">${esc(m.email)}</a>${m.budget ? ` · budget ${m.budget.toLocaleString("fr-FR")} €` : ""}</div>
+  <p style="white-space:pre-wrap;margin:10px 0">${esc(m.details)}</p>
+  <form method="post" action="/admin/messages?key=${key}" style="margin:0" onsubmit="return confirm('Supprimer ce message ?')">
+    <input type="hidden" name="del" value="${m.id}"><a class="btn" href="${reply(m)}">Répondre</a><button style="font:inherit;border:1px solid #DCDCE6;background:#fff;border-radius:8px;padding:9px 14px;cursor:pointer">Supprimer</button></form>
+</div>`).join("")}
+<p><a href="/admin?key=${key}">← Retour à l'admin</a></p>`);
 }
 
 /* ---------- Profil modifiable depuis /admin ----------
@@ -284,6 +358,7 @@ async function handle(req, res) {
   if (path === "/health") return send(res, 200, "ok", "text/plain");
   if (path === "/api/profile") return json(res, await getProfile());
   if (path === "/api/stats") return json(res, await getStats(url.searchParams.get("range")), 60);
+  if (path === "/api/contact" && req.method === "POST") return contact(req, res);
   if (path === "/api/live") {
     try { return json(res, await twitchLive(env), 30); }
     catch (err) { console.error("live:", err.message); return json(res, { enabled: true, live: false }, 30); }
@@ -315,6 +390,14 @@ async function handle(req, res) {
         return redirect(res, `/admin/profile?key=${encodeURIComponent(url.searchParams.get("key"))}&saved=1`);
       }
       return profilePage(res, url);
+    }
+    if (path === "/admin/messages") {
+      if (req.method === "POST") {
+        const id = parseInt(new URLSearchParams(await readBody(req)).get("del"), 10);
+        if (Number.isFinite(id)) await deleteMessage(id);
+        return redirect(res, `/admin/messages?key=${encodeURIComponent(url.searchParams.get("key"))}`);
+      }
+      return messagesPage(res, url);
     }
     if (path === "/admin/collect") return json(res, await collectAll(env));
     if (path === "/auth/tiktok/start") {

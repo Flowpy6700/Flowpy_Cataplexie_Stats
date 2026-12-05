@@ -90,11 +90,35 @@
 
   <section class="block" id="contact">
     <div class="cap" data-en="Contact">Contact</div>
-    <div class="mail"><a class="pill" id="mailto" href="#" data-en="Send an email">Envoyer un e-mail</a><code id="email"></code><button class="ghost" id="copy" type="button" data-en="Copy">Copier</button></div>
+    <div class="mail"><button class="pill" id="ctaForm" type="button" data-en="Send a message">Envoyer un message</button><a class="ghost" id="mailto" href="#" data-en="Send an email">Envoyer un e-mail</a><code id="email"></code><button class="ghost" id="copy" type="button" data-en="Copy">Copier</button></div>
   </section>
 </main>
 
 <footer class="wrap" id="foot"></footer>
+
+<dialog class="modal" id="contactDlg" aria-labelledby="cfTitle">
+  <form id="contactForm" novalidate>
+    <div class="mhead">
+      <h2 id="cfTitle" data-en="Collaborate with me!">Travaillons ensemble !</h2>
+      <button type="button" class="mclose" id="cfClose" aria-label="Fermer / Close">✕</button>
+    </div>
+    <p class="mintro" data-en="Send me any additional project details through here. I'm excited to work with you!">Envoie-moi les détails de ton projet ici. J'ai hâte de travailler avec toi !</p>
+    <label for="cfName" data-en="Your name">Ton nom</label>
+    <input id="cfName" name="name" maxlength="80" required autocomplete="name" placeholder="Nom" data-en-ph="Name">
+    <label for="cfBrand" data-en="Your studio or brand">Ton studio ou ta marque</label>
+    <input id="cfBrand" name="brand" maxlength="80" autocomplete="organization" placeholder="Studio, éditeur, marque" data-en-ph="Studio, publisher, brand">
+    <label for="cfEmail" data-en="Your email">Ton e-mail</label>
+    <input id="cfEmail" name="email" type="email" maxlength="160" required autocomplete="email" placeholder="E-mail" data-en-ph="Email">
+    <label for="cfBudget" data-en="Your budget (optional)">Ton budget (facultatif)</label>
+    <div class="money"><span aria-hidden="true">€</span><input id="cfBudget" name="budget" inputmode="numeric" maxlength="12" placeholder="0"></div>
+    <label for="cfDetails" data-en="Project details">Détails du projet</label>
+    <textarea id="cfDetails" name="details" maxlength="10000" required placeholder="Le jeu, la date de sortie, ce que tu imagines…" data-en-ph="The game, release date, what you have in mind…"></textarea>
+    <div class="mcount"><span id="cfCount">0</span>/10000</div>
+    <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+    <p class="mmsg" id="cfMsg" role="status"></p>
+    <button class="pill msend" type="submit" id="cfSend" data-en="Send message">Envoyer le message</button>
+  </form>
+</dialog>
 
 <script src="chart.umd.js"></script>
 <script src="icons.js"></script>

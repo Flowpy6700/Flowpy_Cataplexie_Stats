@@ -10,6 +10,7 @@ const L = (fr, en) => (EN ? en : fr);
 const LOCALE = EN ? "en-US" : "fr-FR";
 document.documentElement.lang = LANG;
 if (EN) document.querySelectorAll("[data-en]").forEach((el) => { el.textContent = el.dataset.en; });
+if (EN) document.querySelectorAll("[data-en-ph]").forEach((el) => { el.placeholder = el.dataset.enPh; });
 document.getElementById(EN ? "langEn" : "langFr")?.setAttribute("aria-current", "true");
 
 // Tags du sélecteur de l'admin traduits automatiquement ; un tag inconnu reste tel quel
@@ -128,7 +129,7 @@ async function loadProfile() {
   $("needs").innerHTML = needs.map((n) => `<li>${esc(n)}</li>`).join("");
   renderHighlights();
   $("email").textContent = p.email;
-  $("mailto").href = $("ctaMail").href = `mailto:${p.email}`;
+  $("mailto").href = `mailto:${p.email}`;
   $("foot").textContent = `${p.name} · Media kit · ${L("statistiques en direct", "live statistics")}`;
   if (state.data) renderStats();
 }
@@ -436,6 +437,45 @@ $("copy").addEventListener("click", () => {
       btn.textContent = L("Copié", "Copied"); setTimeout(() => (btn.textContent = L("Copier", "Copy")), 1600);
     }, () => {});
   } catch { /* navigateur sans presse-papiers */ }
+});
+
+/* ---------- Formulaire « Travaillons ensemble » ---------- */
+const dlg = $("contactDlg"), form = $("contactForm"), msg = $("cfMsg");
+const openForm = (e) => {
+  if (!dlg.showModal) return; // très vieux navigateur : le lien mène à la section Contact
+  e.preventDefault();
+  msg.textContent = ""; msg.className = "mmsg";
+  dlg.showModal();
+  $("cfName").focus();
+};
+$("ctaMail").addEventListener("click", openForm);
+$("ctaForm").addEventListener("click", openForm);
+$("cfClose").addEventListener("click", () => dlg.close());
+dlg.addEventListener("click", (e) => { if (e.target === dlg) dlg.close(); }); // clic à côté de la fenêtre
+$("cfDetails").addEventListener("input", (e) => { $("cfCount").textContent = e.target.value.length; });
+form.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const fail = (text) => { msg.textContent = text; msg.className = "mmsg ko"; };
+  if (!form.checkValidity()) {
+    const bad = form.querySelector(":invalid");
+    bad?.focus();
+    return fail(bad?.type === "email" && bad.value ? L("Cette adresse e-mail n'a pas l'air valide.", "That email address doesn't look valid.")
+      : L("Merci de remplir ton nom, ton e-mail et les détails du projet.", "Please fill in your name, email and project details."));
+  }
+  const btn = $("cfSend"); btn.disabled = true;
+  try {
+    const r = await fetch("/api/contact", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ...Object.fromEntries(new FormData(form)), lang: LANG }),
+    });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) return fail(j.error || L("L'envoi a échoué, réessaie dans un instant.", "Sending failed, please try again in a moment."));
+    form.reset(); $("cfCount").textContent = "0";
+    msg.textContent = L("Merci, ton message est bien arrivé ! Je te réponds par e-mail.", "Thanks, your message was received! I'll reply by email.");
+    msg.className = "mmsg ok";
+  } catch {
+    fail(L("Pas de connexion. Réessaie, ou écris-moi directement par e-mail.", "No connection. Try again, or email me directly."));
+  } finally { btn.disabled = false; }
 });
 
 loadProfile().catch(() => {});
