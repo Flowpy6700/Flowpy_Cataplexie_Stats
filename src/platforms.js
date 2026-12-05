@@ -171,6 +171,48 @@ function averages(posts) {
   };
 }
 
+/* ---------- YouTube : top 10 des vidéos et des Shorts les plus vus ----------
+   Parcourt toutes les vidéos (listes UULF / UUSH, 50 par page) une fois par jour : ~1 unité de quota par page
+   et par lot de statistiques, soit une trentaine d'unités par jour pour ~750 vidéos. */
+const ytPost = (x, short) => ({
+  short, vertical: short,
+  url: `https://www.youtube.com/watch?v=${x.id}`,
+  thumb: (x.snippet.thumbnails.high || x.snippet.thumbnails.medium || x.snippet.thumbnails.default).url,
+  title: x.snippet.title,
+  date: x.snippet.publishedAt,
+  views: Number(x.statistics.viewCount ?? 0),
+  likes: x.statistics.likeCount != null ? Number(x.statistics.likeCount) : null,
+  comments: x.statistics.commentCount != null ? Number(x.statistics.commentCount) : null,
+});
+
+async function youtubeTop(channelId, key) {
+  const cached = await kvGet("cache:youtube_top");
+  if (cached && cached.ts > now() - 86400) return cached.data;
+  const base = channelId.slice(2);
+  const top = async (prefix, short) => {
+    const ids = [];
+    let page = "";
+    for (let i = 0; i < 30; i++) { // 1 500 vidéos au maximum
+      let pl;
+      try {
+        pl = await getJSON(`https://www.googleapis.com/youtube/v3/playlistItems?part=contentDetails&maxResults=50&playlistId=${prefix}${base}&${key}${page ? `&pageToken=${page}` : ""}`);
+      } catch { break; }
+      ids.push(...pl.items.map((it) => it.contentDetails.videoId));
+      if (!pl.nextPageToken) break;
+      page = pl.nextPageToken;
+    }
+    const all = [];
+    for (let i = 0; i < ids.length; i += 50) {
+      const v = await getJSON(`https://www.googleapis.com/youtube/v3/videos?part=statistics,snippet&id=${ids.slice(i, i + 50).join(",")}&${key}`);
+      all.push(...v.items.map((x) => ytPost(x, short)));
+    }
+    return all.sort((a, b) => b.views - a.views).slice(0, 10);
+  };
+  const data = { videos: await top("UULF", false), shorts: await top("UUSH", true) };
+  await kvSet("cache:youtube_top", { ts: now(), data });
+  return data;
+}
+
 /* ---------- Les 5 plateformes ----------
    Chaque collecteur renvoie { info, metrics }. "followers" est la métrique principale (abonnés / membres). */
 export const PLATFORMS = {
@@ -205,16 +247,7 @@ export const PLATFORMS = {
         const isShort = new Set(shorts);
         const ids = [...longs, ...shorts].join(",");
         const v = await getJSON(`https://www.googleapis.com/youtube/v3/videos?part=statistics,snippet&id=${ids}&${key}`);
-        posts = v.items.map((x) => ({
-          short: isShort.has(x.id), vertical: isShort.has(x.id),
-          url: `https://www.youtube.com/watch?v=${x.id}`,
-          thumb: (x.snippet.thumbnails.high || x.snippet.thumbnails.medium || x.snippet.thumbnails.default).url,
-          title: x.snippet.title,
-          date: x.snippet.publishedAt,
-          views: Number(x.statistics.viewCount ?? 0),
-          likes: x.statistics.likeCount != null ? Number(x.statistics.likeCount) : null,
-          comments: x.statistics.commentCount != null ? Number(x.statistics.commentCount) : null,
-        }));
+        posts = v.items.map((x) => ytPost(x, isShort.has(x.id)));
         // Moyennes sur les vidéos longues ; celles des Shorts à part (leurs vues n'ont pas la même échelle)
         const longPosts = posts.filter((x) => !x.short), shortPosts = posts.filter((x) => x.short);
         Object.assign(metrics, averages(longPosts.length ? longPosts : posts));
@@ -228,7 +261,10 @@ export const PLATFORMS = {
         exact = await exactSubscribers(e, c.id, c.snippet.publishedAt, metrics.followers);
         if (exact != null) metrics.followers = exact;
       } catch (err) { console.error("youtube analytics :", err.message); }
+      let top = null;
+      try { top = await youtubeTop(c.id, key); } catch (err) { console.error("youtube top :", err.message); }
       return {
+        top,
         info: { name: c.snippet.title, handle: c.snippet.customUrl || "", url: `https://www.youtube.com/channel/${c.id}`, exact: exact != null },
         metrics,
         posts,
@@ -376,7 +412,7 @@ export async function collectAll(env) {
       try {
         const r = await def.collect(env);
         await insertSnapshots(p, r.metrics, ts);
-        await kvSet(`status:${p}`, { ok: true, ts, info: r.info, metrics: r.metrics, posts: r.posts || [] });
+        await kvSet(`status:${p}`, { ok: true, ts, info: r.info, metrics: r.metrics, posts: r.posts || [], top: r.top || null });
         results[p] = { ok: true, metrics: r.metrics };
       } catch (err) {
         const msg = String(err?.message || err);

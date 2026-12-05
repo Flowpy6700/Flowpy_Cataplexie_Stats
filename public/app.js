@@ -11,7 +11,7 @@ const RANGE_TEXT = { "7d": "sur 7 jours", "30d": "sur 30 jours", "90d": "sur 90 
 const PERIOD_TEXT = { "7d": "7 derniers jours", "30d": "30 derniers jours", "90d": "90 derniers jours", "1y": "12 derniers mois", all: "tout l'historique" };
 
 // L'adresse …/#discord ouvre directement la page Discord
-const state = { range: "30d", sel: PF[location.hash.slice(1)] ? location.hash.slice(1) : null, data: null, live: null, chart: null, profile: null };
+const state = { range: "30d", sel: PF[location.hash.slice(1)] ? location.hash.slice(1) : null, data: null, live: null, chart: null, profile: null, top: {} };
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
@@ -301,10 +301,25 @@ function renderDetail() {
       ${x.reel ? '<span class="tag-reel">Reel</span>' : ""}${x.photo ? "" : `<span class="play">${ui("play")}</span>`}
       <span class="stats">${pill("eye", x.views)}${pill("heart", x.likes)}${pill("chat", x.comments)}</span></a>`;
   };
-  const row = (title, list) => (list.length ? `<h3 class="sh">${title}</h3><div class="posts">${list.map(card).join("")}</div>` : "");
-  $("pPosts").innerHTML = posts.some((x) => x.short)
-    ? row("Dernières vidéos", posts.filter((x) => !x.short)) + row("Derniers Shorts", posts.filter((x) => x.short))
-    : row("Dernières publications", posts);
+  // Une ligne = un titre + (si un classement existe) un sélecteur « Récentes / Top »
+  const row = (id, title, list, topTitle, topList) => {
+    if (!list.length && !topList?.length) return "";
+    const showTop = topList?.length && state.top[id];
+    const seg = topList?.length
+      ? `<div class="seg" role="group" aria-label="${esc(title)}">${[["0", "Récentes"], ["1", "Top"]].map(([v, l]) =>
+          `<button type="button" data-row="${id}" data-top="${v}" aria-pressed="${String(!!showTop === (v === "1"))}">${l}</button>`).join("")}</div>`
+      : "";
+    return `<div class="charthead"><h3>${showTop ? topTitle : title}</h3>${seg}</div><div class="posts">${(showTop ? topList : list).map(card).join("")}</div>`;
+  };
+  const top = d.top || {};
+  $("pPosts").innerHTML = posts.some((x) => x.short) || top.videos
+    ? row("v", "Dernières vidéos", posts.filter((x) => !x.short), "Top vidéos", top.videos) +
+      row("s", "Derniers Shorts", posts.filter((x) => x.short), "Top Shorts", top.shorts)
+    : row("p", "Dernières publications", posts);
+  $("pPosts").querySelectorAll("[data-row]").forEach((b) => b.addEventListener("click", () => {
+    state.top[b.dataset.row] = b.dataset.top === "1";
+    renderDetail();
+  }));
 
   $("ranges").innerHTML = RANGES.map(([k, l]) => `<button type="button" data-r="${k}" aria-pressed="${k === state.range}">${l}</button>`).join("");
   document.querySelectorAll("#ranges button").forEach((b) =>
