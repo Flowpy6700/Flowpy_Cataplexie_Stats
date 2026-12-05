@@ -136,6 +136,14 @@ async function saveProfile(req) {
 
 const MAX_BRANDS = 24;
 
+// Idées de tags tirées du contenu de la chaîne (classées de la plus vendeuse à la moins prioritaire)
+const SUGGESTED_TAGS = [
+  "Jeux d'horreur", "Jeux indé", "Shorts gaming", "Coop entre potes", "Humour",
+  "Jumpscares & réactions", "Séries let's play", "Jeux narratifs", "Collectif AFK TV", "Découvertes Steam",
+  "Let's play commenté", "Live Twitch", "Communauté Discord", "Simulateurs absurdes", "Soulslike",
+  "Backrooms & liminal", "Créateur francophone", "Hauts-de-France", "Invités & collabs", "Montage dynamique",
+];
+
 async function profilePage(res, url) {
   const key = encodeURIComponent(url.searchParams.get("key"));
   const p = await getProfile();
@@ -161,6 +169,9 @@ button{font:inherit;font-weight:600;border:0;border-radius:8px;padding:10px 16px
 .add{background:#fff;border:1px dashed #16142A}
 .save{background:#16142A;color:#fff;margin-top:24px}
 .hint{color:#5E5C72;font-size:14px;margin:4px 0 8px}
+#sugg{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
+.sug{background:#fff;border:1px solid #DCDCE6;border-radius:999px;padding:6px 12px;font-size:13px;font-weight:600;text-transform:uppercase}
+.sug[aria-pressed="true"]{background:#16142A;color:#fff;border-color:#16142A}
 .brandrow{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;border:1px solid #DCDCE6;border-radius:8px;padding:10px;margin:0 0 10px}
 .brandrow input:nth-child(3),.brandrow input:nth-child(4){grid-column:1/3}
 .brandrow .del{grid-row:1;grid-column:3}
@@ -170,6 +181,8 @@ button{font:inherit;font-weight:600;border:0;border-radius:8px;padding:10px 16px
   <label for="location">Localisation</label><input id="location" name="location" value="${esc(p.location)}" maxlength="80" placeholder="Laisse vide pour la cacher">
   <label>Tags</label>
   <p class="hint">Les pastilles sous ton nom (jeux, thèmes…). ${MAX_TAGS} au maximum, dans l'ordre affiché.</p>
+  <p class="hint">Idées tirées de tes vidéos, de la plus vendeuse à la moins prioritaire. Clique pour ajouter ou retirer (5 conseillés).</p>
+  <div id="sugg">${SUGGESTED_TAGS.map((t) => `<button type="button" class="sug" data-t="${esc(t)}">${esc(t)}</button>`).join("")}</div>
   <div id="tags">${(p.tags || []).map(tagInput).join("")}${tagInput()}</div>
   <button type="button" class="add" id="add">+ Ajouter un tag</button>
   <label for="bio">Bio</label><textarea id="bio" name="bio" maxlength="2000">${esc(p.bio)}</textarea>
@@ -191,6 +204,31 @@ button{font:inherit;font-weight:600;border:0;border-radius:8px;padding:10px 16px
 <p><a href="/admin?key=${key}">← Retour à l'admin</a> · <a href="/" target="_blank">Voir le media kit</a></p>
 <script>
 const box = document.getElementById("tags"), tpl = ${JSON.stringify(tagInput())};
+// Sélecteur de tags suggérés, synchronisé avec les champs
+const norm = (t) => t.trim().toUpperCase();
+const inputs = () => [...box.querySelectorAll('input[name="tag"]')];
+const syncSugg = () => {
+  const cur = new Set(inputs().map((i) => norm(i.value)).filter(Boolean));
+  document.querySelectorAll(".sug").forEach((b) => b.setAttribute("aria-pressed", cur.has(norm(b.dataset.t))));
+};
+document.getElementById("sugg").addEventListener("click", (e) => {
+  const b = e.target.closest(".sug"); if (!b) return;
+  const hit = inputs().find((i) => norm(i.value) === norm(b.dataset.t));
+  if (hit) hit.parentElement.remove();
+  else {
+    let empty = inputs().find((i) => !i.value.trim());
+    if (!empty) {
+      if (box.children.length >= ${MAX_TAGS}) return alert("${MAX_TAGS} tags au maximum");
+      box.insertAdjacentHTML("beforeend", tpl); empty = box.lastElementChild.querySelector("input");
+    }
+    empty.value = b.dataset.t;
+    if (!inputs().some((i) => !i.value.trim())) box.insertAdjacentHTML("beforeend", tpl);
+  }
+  syncSugg();
+});
+box.addEventListener("input", syncSugg);
+box.addEventListener("click", () => setTimeout(syncSugg));
+syncSugg();
 const bbox = document.getElementById("brandsBox"), btpl = ${JSON.stringify(brandRow())};
 for (const b of [box, bbox]) b.addEventListener("click", (e) => { if (e.target.classList.contains("del")) e.target.parentElement.remove(); });
 document.getElementById("addBrand").addEventListener("click", () => {
