@@ -1,4 +1,5 @@
 import http from "node:http";
+import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { extname, join, normalize } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -250,13 +251,20 @@ document.getElementById("add").addEventListener("click", () => {
 </script>`);
 }
 
-async function serveStatic(res, pathname) {
+async function serveStatic(req, res, pathname) {
   const rel = normalize(decodeURIComponent(pathname === "/" ? "/index.html" : pathname)).replace(/^([/\\])+/, "");
   if (rel.startsWith("..")) return send(res, 404, "Introuvable", "text/plain; charset=utf-8");
   try {
     const file = await readFile(join(PUBLIC_DIR, rel));
-    const type = TYPES[extname(rel).toLowerCase()] || "application/octet-stream";
-    send(res, 200, file, type, rel === "index.html" || rel === "profile.json" ? "no-cache" : "public, max-age=3600");
+    const ext = extname(rel).toLowerCase();
+    const type = TYPES[ext] || "application/octet-stream";
+    // Page, scripts et styles : le navigateur revérifie à chaque visite (réponse 304 si rien n'a changé),
+    // pour que chaque mise à jour du site s'affiche tout de suite. Les images restent en cache 1 h.
+    const fresh = [".html", ".js", ".css", ".json"].includes(ext);
+    const etag = `"${createHash("sha1").update(file).digest("base64url").slice(0, 16)}"`;
+    if (req.headers["if-none-match"] === etag) { res.writeHead(304, { ETag: etag }); return res.end(); }
+    res.setHeader("ETag", etag);
+    send(res, 200, file, type, fresh ? "no-cache" : "public, max-age=3600");
   } catch {
     send(res, 404, "Introuvable", "text/plain; charset=utf-8");
   }
@@ -337,7 +345,7 @@ async function handle(req, res) {
     }
   }
 
-  return serveStatic(res, path);
+  return serveStatic(req, res, path);
 }
 
 /* ---------- Démarrage ---------- */

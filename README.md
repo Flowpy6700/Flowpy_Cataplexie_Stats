@@ -80,7 +80,7 @@ Tu peux aussi y brancher ton propre nom de domaine.
 Ce qui est enregistré dans l'admin est gardé en base et passe devant `public/profile.json`.
 
 **Dans `public/profile.json`** : photo, couverture, thème (couleurs), liens et réseaux, audience (âge, genre, pays), offres, e-mail, et les valeurs de départ des champs ci-dessus.
-Chaque modification poussée sur GitHub est redéployée automatiquement par Railway.
+Chaque modification poussée sur GitHub est redéployée automatiquement par Railway. La page, les scripts et les styles sont revérifiés à chaque visite : une mise à jour s’affiche sans vider le cache du navigateur.
 
 Variables optionnelles : `YOUTUBE_CHANNEL` (par défaut ta chaîne `UCjotS7_SP6tr8ciV7mr1Pgw`), `TWITCH_LOGIN` (par défaut `flowpy_cataplexie`), `COLLECT_EVERY_MIN` (par défaut 15), `PUBLIC_URL` (si tu utilises ton propre domaine).
 

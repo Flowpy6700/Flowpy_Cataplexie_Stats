@@ -174,10 +174,13 @@ function averages(posts) {
 /* ---------- YouTube : top 10 des vidéos et des Shorts les plus vus ----------
    Parcourt toutes les vidéos (listes UULF / UUSH, 50 par page) une fois par jour : ~1 unité de quota par page
    et par lot de statistiques, soit une trentaine d'unités par jour pour ~750 vidéos. */
+// Vignettes : « high » et « standard » sont en 4:3 avec des bandes noires. Vidéos : maxres ou medium (16:9).
+// Shorts : la vignette verticale oardefault, avec la 16:9 en secours si elle n'existe pas.
 const ytPost = (x, short) => ({
   short, vertical: short,
-  url: `https://www.youtube.com/watch?v=${x.id}`,
-  thumb: (x.snippet.thumbnails.high || x.snippet.thumbnails.medium || x.snippet.thumbnails.default).url,
+  url: `https://www.youtube.com/${short ? "shorts/" : "watch?v="}${x.id}`,
+  thumb: short ? `https://i.ytimg.com/vi/${x.id}/oardefault.jpg` : (x.snippet.thumbnails.maxres || x.snippet.thumbnails.medium || x.snippet.thumbnails.default).url,
+  thumb2: short ? (x.snippet.thumbnails.maxres || x.snippet.thumbnails.medium || x.snippet.thumbnails.default).url : null,
   title: x.snippet.title,
   date: x.snippet.publishedAt,
   views: Number(x.statistics.viewCount ?? 0),
@@ -186,7 +189,7 @@ const ytPost = (x, short) => ({
 });
 
 async function youtubeTop(channelId, key) {
-  const cached = await kvGet("cache:youtube_top");
+  const cached = await kvGet("cache:youtube_top2");
   if (cached && cached.ts > now() - 86400) return cached.data;
   const base = channelId.slice(2);
   const top = async (prefix, short) => {
@@ -209,7 +212,7 @@ async function youtubeTop(channelId, key) {
     return all.sort((a, b) => b.views - a.views).slice(0, 10);
   };
   const data = { videos: await top("UULF", false), shorts: await top("UUSH", true) };
-  await kvSet("cache:youtube_top", { ts: now(), data });
+  await kvSet("cache:youtube_top2", { ts: now(), data });
   return data;
 }
 

@@ -297,7 +297,7 @@ function renderDetail() {
   // Dernières publications : vignettes défilantes avec vues, j'aime, commentaires (YouTube : vidéos et Shorts séparés)
   const card = (x) => {
     const pill = (icn, v) => (v == null ? "" : `<span class="pill-stat">${ui(icn)}${num(v)}</span>`);
-    return `<a class="post${x.vertical ? " tall" : ""}" href="${esc(x.url)}" target="_blank" rel="noopener" title="${esc(x.title)}" style="background-image:url('${esc(encodeURI(x.thumb).replace(/'/g, "%27"))}')">
+    return `<a class="post${x.vertical ? " tall" : ""}" href="${esc(x.url)}" target="_blank" rel="noopener" title="${esc(x.title)}" style="background-image:${[x.thumb, x.thumb2].filter(Boolean).map((u) => `url('${esc(encodeURI(u).replace(/'/g, "%27"))}')`).join(",")}">
       ${x.reel ? '<span class="tag-reel">Reel</span>' : ""}${x.photo ? "" : `<span class="play">${ui("play")}</span>`}
       <span class="stats">${pill("eye", x.views)}${pill("heart", x.likes)}${pill("chat", x.comments)}</span></a>`;
   };
