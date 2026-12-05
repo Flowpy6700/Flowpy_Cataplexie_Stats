@@ -139,6 +139,7 @@ a.brand:hover .logo{transform:scale(1.04)}
 .chartbox{padding:20px}
 .canvaswrap{position:relative;height:300px}
 .empty{color:var(--muted);font-size:15px;padding:40px 0;text-align:center}
+.chartnote{color:var(--muted);font-size:13px;margin:8px 0 0}
 .status{font-size:13px;color:var(--muted);margin-top:16px}
 
 /* Audience */

@@ -30,16 +30,20 @@ export async function getStats(rangeKey) {
   for (const a of aggs) {
     (platforms[a.platform] ??= blank()).agg[a.metric] = { avg: a.avg, max: a.max };
   }
-  // YouTube : au-delà de 24 h, la courbe vient de l'historique jour par jour de YouTube Analytics
-  // (les relevés du site ne remontent qu'à sa mise en ligne et mélangeaient chiffre arrondi et exact).
-  const yt = platforms.youtube;
-  const hist = yt && range !== "24h" ? (await kvGet("cache:youtube_history"))?.data : null;
-  if (hist?.length) {
-    const step = Math.max(1, Math.round(bucket / 86400)); // 1 point par jour, ou par semaine pour « tout »
-    const pts = hist.filter(([t]) => t >= since).filter((_, i, a) => i % step === 0 || i === a.length - 1);
-    // Analytics a ~2 jours de retard : on termine la courbe sur le chiffre exact du dernier relevé
-    if (yt.metrics.followers != null && yt.info.exact) pts.push([now(), yt.metrics.followers]);
-    if (pts.length > 1) yt.series.followers = pts;
+  // Au-delà de 24 h, la courbe des abonnés vient de l'historique de chaque plateforme quand il existe
+  // (YouTube Analytics, dates de follow Twitch, arrivées Discord, 30 derniers jours Instagram) :
+  // les relevés du site ne remontent qu'à sa mise en ligne. TikTok n'a pas d'historique : relevés du site.
+  if (range !== "24h") {
+    for (const name of ["youtube", "twitch", "instagram", "discord"]) {
+      const p = platforms[name];
+      const hist = p ? (await kvGet(`cache:${name}_history`))?.data : null;
+      if (!hist?.length) continue;
+      const step = Math.max(1, Math.round(bucket / 86400)); // 1 point par jour, ou par semaine pour « tout »
+      const pts = hist.filter(([t]) => t >= since).filter((_, i, a) => i % step === 0 || i === a.length - 1);
+      // On termine la courbe sur le dernier relevé (YouTube : seulement s'il est exact, l'arrondi public fausserait la fin)
+      if (p.metrics.followers != null && (name !== "youtube" || p.info.exact)) pts.push([now(), p.metrics.followers]);
+      if (pts.length > 1) p.series.followers = pts;
+    }
   }
 
   for (const p of Object.values(platforms)) {

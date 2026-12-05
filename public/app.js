@@ -407,6 +407,15 @@ function renderChart() {
     : L("La courbe apparaîtra après quelques relevés (un toutes les 15 minutes).", "The chart will appear after a few data points (one every 15 minutes).");
   $("chartEmpty").hidden = !empty;
   $("chart").parentElement.hidden = empty;
+  // Courbe plus courte que la période choisie (TikTok n'a pas d'historique, Instagram seulement 30 jours) : on le dit
+  const wanted = { "7d": 7, "30d": 30, "90d": 90, "1y": 365 }[state.range];
+  const days = empty ? 0 : (series.at(-1)[0] - series[0][0]) / 86400;
+  const note = $("chartNote");
+  note.hidden = empty || !wanted || days >= wanted * 0.8;
+  if (!note.hidden) {
+    const d0 = new Date(series[0][0] * 1000).toLocaleDateString(LOCALE, { day: "numeric", month: "long", year: "numeric" });
+    note.textContent = L(`Historique disponible depuis le ${d0} : la courbe s'allonge chaque jour.`, `History available since ${d0}: the chart grows every day.`);
+  }
   if (empty || !window.Chart) return;
 
   const color = css("--accent"), ink = css("--muted"), grid = "rgba(21,21,46,.08)";

@@ -4,7 +4,7 @@ import { readFile } from "node:fs/promises";
 import { extname, join, normalize } from "node:path";
 import { fileURLToPath } from "node:url";
 import { now, kvGet, kvSet, ensureSchema, insertMessage, listMessages, deleteMessage } from "./db.js";
-import { PLATFORMS, collectAll, twitchLive, tiktokTokenRequest, instagramExchange, googleTokenRequest } from "./platforms.js";
+import { PLATFORMS, collectAll, twitchLive, tiktokTokenRequest, instagramExchange, googleTokenRequest, twitchUserTokenRequest } from "./platforms.js";
 import { getStats } from "./stats.js";
 
 // Identifiants publics par défaut (une variable Railway du même nom les remplace)
@@ -78,12 +78,13 @@ async function adminPage(res, url, base) {
   }
   page(res, "Admin media kit", `<h1>Admin media kit</h1>
 <p>Adresses de retour (redirect URI) à déclarer dans les apps TikTok, Instagram et Google :<br>
-<code>${esc(base)}/auth/tiktok/callback</code><br><code>${esc(base)}/auth/instagram/callback</code><br><code>${esc(base)}/auth/youtube/callback</code></p>
+<code>${esc(base)}/auth/tiktok/callback</code><br><code>${esc(base)}/auth/instagram/callback</code><br><code>${esc(base)}/auth/youtube/callback</code><br><code>${esc(base)}/auth/twitch/callback</code></p>
 <p><a class="btn" href="/admin/profile?key=${key}">Modifier le profil (tags, nom, bio…)</a>
 <a class="btn" href="/admin/messages?key=${key}">Messages reçus (${(await listMessages()).length})</a></p>
 <p><a class="btn" href="/auth/tiktok/start?key=${key}">Connecter TikTok</a>
 <a class="btn" href="/auth/instagram/start?key=${key}">Connecter Instagram</a>
 <a class="btn" href="/auth/youtube/start?key=${key}">Connecter YouTube (abonnés exacts)</a>
+<a class="btn" href="/auth/twitch/start?key=${key}">Connecter Twitch (courbe des followers)</a>
 <a class="btn" href="/admin/collect?key=${key}">Faire un relevé maintenant</a>
 <a class="btn" href="/">Voir le media kit</a></p>
 <table>${rows.join("")}</table>`);
@@ -365,9 +366,9 @@ async function handle(req, res) {
   }
 
   // Retours OAuth (protégés par un "state" à usage unique)
-  if (path === "/auth/tiktok/callback" || path === "/auth/instagram/callback" || path === "/auth/youtube/callback") {
+  if (path === "/auth/tiktok/callback" || path === "/auth/instagram/callback" || path === "/auth/youtube/callback" || path === "/auth/twitch/callback") {
     const platform = path.split("/")[2];
-    const label = { tiktok: "TikTok", instagram: "Instagram", youtube: "YouTube" }[platform];
+    const label = { tiktok: "TikTok", instagram: "Instagram", youtube: "YouTube", twitch: "Twitch" }[platform];
     if (!(await checkState(platform, url.searchParams.get("state"))))
       return page(res, "Lien expiré", "<p>Lien expiré ou invalide. Recommence depuis /admin.</p>", 400);
     if (url.searchParams.get("error"))
@@ -376,6 +377,7 @@ async function handle(req, res) {
     const redirectUri = `${base}${path}`;
     if (platform === "tiktok") await tiktokTokenRequest(env, { grant_type: "authorization_code", code, redirect_uri: redirectUri });
     else if (platform === "youtube") await googleTokenRequest(env, { grant_type: "authorization_code", code, redirect_uri: redirectUri });
+    else if (platform === "twitch") await twitchUserTokenRequest(env, { grant_type: "authorization_code", code, redirect_uri: redirectUri });
     else await instagramExchange(env, code, redirectUri);
     collectAll(env).catch((e) => console.error(e));
     return page(res, `${label} connecté`, `<h1>${label} est connecté</h1><p><a href="/admin?key=">Retour à l'admin</a> (ajoute ta clé dans l'adresse) ou ferme cette page.</p>`);
@@ -415,10 +417,20 @@ async function handle(req, res) {
         client_id: env.INSTAGRAM_CLIENT_ID || "",
         redirect_uri: `${base}/auth/instagram/callback`,
         response_type: "code",
-        scope: "instagram_business_basic",
+        scope: "instagram_business_basic,instagram_business_manage_insights",
         state: await newState("instagram"),
       });
       return redirect(res, `https://www.instagram.com/oauth/authorize?${q}`);
+    }
+    if (path === "/auth/twitch/start") {
+      const q = new URLSearchParams({
+        client_id: env.TWITCH_CLIENT_ID || "",
+        redirect_uri: `${base}/auth/twitch/callback`,
+        response_type: "code",
+        scope: "moderator:read:followers",
+        state: await newState("twitch"),
+      });
+      return redirect(res, `https://id.twitch.tv/oauth2/authorize?${q}`);
     }
     if (path === "/auth/youtube/start") {
       const q = new URLSearchParams({

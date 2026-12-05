@@ -23,6 +23,65 @@ async function helix(env, path) {
   });
 }
 
+/* ---------- Twitch : token utilisateur (connexion depuis l'admin), pour lire la liste des followers ---------- */
+export async function twitchUserTokenRequest(env, params) {
+  const d = await getJSON("https://id.twitch.tv/oauth2/token", {
+    method: "POST",
+    body: new URLSearchParams({ client_id: env.TWITCH_CLIENT_ID, client_secret: env.TWITCH_CLIENT_SECRET, ...params }),
+  });
+  if (!d.access_token) throw new Error("Twitch n'a pas renvoyé de token");
+  await kvSet("token:twitch_user", { access_token: d.access_token, refresh_token: d.refresh_token, expires_at: now() + (d.expires_in || 3600) });
+  return d.access_token;
+}
+
+async function twitchUserToken(env) {
+  const t = await kvGet("token:twitch_user");
+  if (!t) return null;
+  if (t.expires_at > now() + 300) return t.access_token;
+  return twitchUserTokenRequest(env, { grant_type: "refresh_token", refresh_token: t.refresh_token });
+}
+
+/* Courbe Twitch : date de follow de chaque follower actuel, cumulée jour par jour (cache 6 h).
+   Les personnes qui se sont désabonnées n'y figurent plus : la courbe peut être un peu sous la réalité passée. */
+async function twitchHistory(env, userId) {
+  const cached = await kvGet("cache:twitch_history");
+  if (cached && now() - cached.ts < 6 * 3600) return cached.data;
+  const token = await twitchUserToken(env);
+  if (!token) return null;
+  const dates = [];
+  let after = "";
+  for (let i = 0; i < 200; i++) { // 20 000 followers au maximum
+    const d = await getJSON(`https://api.twitch.tv/helix/channels/followers?broadcaster_id=${userId}&first=100${after ? `&after=${after}` : ""}`, {
+      headers: { "Client-Id": env.TWITCH_CLIENT_ID, Authorization: `Bearer ${token}` },
+    });
+    dates.push(...(d.data ?? []).map((x) => Date.parse(x.followed_at) / 1000));
+    after = d.pagination?.cursor;
+    if (!after) break;
+  }
+  const data = cumulative(dates);
+  await kvSet("cache:twitch_history", { ts: now(), data });
+  return data;
+}
+
+// Liste de dates (secondes) → [[midi UTC de chaque jour, total cumulé], …], un point par jour
+function cumulative(dates) {
+  const perDay = new Map();
+  for (const t of dates) {
+    if (!Number.isFinite(t)) continue;
+    const day = Math.floor(t / 86400) * 86400 + 43200;
+    perDay.set(day, (perDay.get(day) || 0) + 1);
+  }
+  const days = [...perDay.keys()].sort((a, b) => a - b);
+  if (!days.length) return [];
+  const out = [];
+  let total = 0;
+  for (let d = days[0]; d <= days.at(-1); d += 86400) {
+    total += perDay.get(d) || 0;
+    out.push([d, total]);
+  }
+  return out;
+}
+
 async function twitchUser(env) {
   const u = (await helix(env, `users?login=${encodeURIComponent(env.TWITCH_LOGIN)}`)).data?.[0];
   if (!u) throw new Error(`Compte Twitch « ${env.TWITCH_LOGIN} » introuvable : vérifie TWITCH_LOGIN`);
@@ -141,6 +200,45 @@ async function youtubeHistory(env, channelId, created) {
     return [Math.floor(Date.parse(day + "T12:00:00Z") / 1000), total];
   });
   await kvSet("cache:youtube_history", { ts: now(), data });
+  return data;
+}
+
+/* Courbe Instagram : nouveaux abonnés par jour sur les 30 derniers jours (seule période que l'API donne),
+   retirés un à un du total actuel pour remonter le temps. Demande l'autorisation instagram_business_manage_insights. */
+async function instagramHistory(token, current) {
+  const cached = await kvGet("cache:instagram_history");
+  if (cached && now() - cached.ts < 6 * 3600) return cached.data;
+  const until = Math.floor(Date.now() / 1000 / 86400) * 86400;
+  const d = await getJSON(
+    `https://graph.instagram.com/me/insights?metric=follower_count&period=day&since=${until - 29 * 86400}&until=${until}&access_token=${encodeURIComponent(token)}`
+  );
+  const vals = (d.data?.[0]?.values ?? []).map((v) => [Math.floor(Date.parse(v.end_time) / 1000 / 86400) * 86400 - 43200, v.value || 0]).sort((a, b) => a[0] - b[0]);
+  let total = current;
+  const data = [];
+  for (let i = vals.length - 1; i >= 0; i--) {
+    data.unshift([vals[i][0], total]);
+    total -= vals[i][1];
+  }
+  if (vals.length) data.unshift([vals[0][0] - 86400, total]);
+  await kvSet("cache:instagram_history", { ts: now(), data });
+  return data;
+}
+
+/* Courbe Discord : date d'arrivée de chaque membre actuel, cumulée jour par jour (cache 6 h).
+   Demande l'intent « Server Members » du bot. Les membres partis n'y figurent plus. */
+async function discordHistory(base, opts) {
+  const cached = await kvGet("cache:discord_history");
+  if (cached && now() - cached.ts < 6 * 3600) return cached.data;
+  const dates = [];
+  let after = "0";
+  for (let i = 0; i < 50; i++) { // 50 000 membres au maximum
+    const page = await getJSON(`${base}/members?limit=1000&after=${after}`, opts);
+    dates.push(...page.map((m) => Date.parse(m.joined_at) / 1000));
+    if (page.length < 1000) break;
+    after = page.at(-1).user.id;
+  }
+  const data = cumulative(dates);
+  await kvSet("cache:discord_history", { ts: now(), data });
   return data;
 }
 
@@ -309,6 +407,7 @@ export const PLATFORMS = {
       const f = await helix(e, `channels/followers?broadcaster_id=${u.id}`);
       const s = (await helix(e, `streams?user_id=${u.id}`)).data?.[0];
       const metrics = { followers: f.total, viewers: s ? s.viewer_count : 0 };
+      try { await twitchHistory(e, u.id); } catch (err) { console.error("twitch historique :", err.message); }
       // Les 10 derniers lives (rediffusions uniquement, sans les extraits ni les uploads)
       let posts = [];
       try {
@@ -372,6 +471,7 @@ export const PLATFORMS = {
         `https://graph.instagram.com/me?fields=username,name,followers_count,media_count&access_token=${encodeURIComponent(token)}`
       );
       const metrics = { followers: u.followers_count, posts: u.media_count };
+      try { await instagramHistory(token, u.followers_count); } catch (err) { console.error("instagram historique :", err.message); }
       // Les 30 dernières publications, rangées en deux lignes : 10 posts (photos, carrousels) et 10 Reels
       let posts = [];
       try {
@@ -404,6 +504,7 @@ export const PLATFORMS = {
       const base = `https://discord.com/api/v10/guilds/${encodeURIComponent(e.DISCORD_GUILD_ID)}`;
       const opts = { headers: { Authorization: `Bot ${e.DISCORD_TOKEN}`, "User-Agent": "DiscordBot (mediakit, 1.0)" } };
       const g = await getJSON(`${base}?with_counts=true`, opts);
+      try { await discordHistory(base, opts); } catch (err) { console.error("discord historique :", err.message); }
       // Les salons sont un bonus : si le bot ne peut pas les lire, le reste s'affiche quand même
       let text = null, voice = null;
       try {
