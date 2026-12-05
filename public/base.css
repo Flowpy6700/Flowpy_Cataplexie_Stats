@@ -67,6 +67,8 @@ button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
 /* À propos */
 .about{font-size:22px;line-height:30.8px;margin:0 0 18px;max-width:1140px;white-space:pre-line}
 .socials{display:flex;flex-wrap:wrap;gap:8px 22px;font-size:15px;font-weight:600}
+/* Réseaux sur 2 lignes, rangés par colonnes : Discord / Site, Twitch / YouTube, TikTok / Instagram, Threads / X */
+@media (min-width:560px){.socials{display:grid;grid-auto-flow:column;grid-template-rows:repeat(2,auto);justify-content:start}}
 .socials a{display:flex;align-items:center;gap:8px;text-decoration:none}
 .socials a:hover{text-decoration:underline}
 .socials .ico{width:18px;height:18px}
