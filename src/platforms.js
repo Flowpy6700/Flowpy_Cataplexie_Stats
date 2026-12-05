@@ -259,9 +259,25 @@ export const PLATFORMS = {
       );
       if (d.error && d.error.code !== "ok") throw new Error(`TikTok : ${d.error.message || d.error.code}`);
       const u = d.data.user;
+      const metrics = { followers: u.follower_count, likes: u.likes_count, videos: u.video_count };
+      // Les 10 derniers TikTok (demande l'autorisation video.list)
+      let posts = [];
+      try {
+        const v = await getJSON(
+          "https://open.tiktokapis.com/v2/video/list/?fields=id,title,cover_image_url,share_url,view_count,like_count,comment_count,create_time",
+          { method: "POST", headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" }, body: JSON.stringify({ max_count: 10 }) }
+        );
+        posts = (v.data?.videos ?? []).map((x) => ({
+          url: x.share_url, thumb: x.cover_image_url, title: x.title || "", vertical: true,
+          date: x.create_time ? new Date(x.create_time * 1000).toISOString() : null,
+          views: x.view_count ?? null, likes: x.like_count ?? null, comments: x.comment_count ?? null,
+        }));
+        Object.assign(metrics, averages(posts));
+      } catch (err) { console.error("tiktok vidéos :", err.message); }
       return {
         info: { name: u.display_name, handle: u.username ? `@${u.username}` : "", url: u.profile_deep_link || "" },
-        metrics: { followers: u.follower_count, likes: u.likes_count, videos: u.video_count },
+        metrics,
+        posts,
       };
     },
   },
@@ -273,9 +289,28 @@ export const PLATFORMS = {
       const u = await getJSON(
         `https://graph.instagram.com/me?fields=username,name,followers_count,media_count&access_token=${encodeURIComponent(token)}`
       );
+      const metrics = { followers: u.followers_count, posts: u.media_count };
+      // Les 10 dernières publications (Reels compris) avec j'aime et commentaires
+      let posts = [];
+      try {
+        const m = await getJSON(
+          `https://graph.instagram.com/me/media?fields=media_type,media_product_type,thumbnail_url,media_url,permalink,like_count,comments_count,timestamp,caption&limit=10&access_token=${encodeURIComponent(token)}`
+        );
+        posts = (m.data ?? []).map((x) => ({
+          url: x.permalink, thumb: x.thumbnail_url || x.media_url, title: (x.caption || "").slice(0, 120),
+          vertical: x.media_product_type === "REELS", photo: x.media_type !== "VIDEO", reel: x.media_product_type === "REELS", date: x.timestamp,
+          views: null, likes: x.like_count ?? null, comments: x.comments_count ?? null,
+        }));
+        const avg = (k) => { const v = posts.map((x) => x[k]).filter((n) => n != null); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };
+        metrics.avg_likes = avg("likes");
+        metrics.avg_comments = avg("comments");
+        metrics.engagement = u.followers_count && metrics.avg_likes != null ? ((metrics.avg_likes + (metrics.avg_comments ?? 0)) / u.followers_count) * 100 : null;
+        metrics.reels = posts.filter((x) => x.reel).length;
+      } catch (err) { console.error("instagram publications :", err.message); }
       return {
         info: { name: u.name || u.username, handle: `@${u.username}`, url: `https://www.instagram.com/${u.username}` },
-        metrics: { followers: u.followers_count, posts: u.media_count },
+        metrics,
+        posts,
       };
     },
   },

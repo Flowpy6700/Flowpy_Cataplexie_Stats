@@ -196,11 +196,21 @@ function groupsFor(p, d) {
       ...(m.avg_views != null ? [["Vidéos", [tile("eye", "Vues moyennes", num(m.avg_views), { sub: "10 dernières vidéos" })]]] : []),
     ];
   }
-  if (p === "tiktok") return [["Résumé", [
-    followers, gained, tile("heart", "J'aime", num(m.likes)),
-    tile("play", "Vidéos", num(m.videos)), tile("heart", "J'aime moyens", num(per(m.likes, m.videos)), { sub: "par vidéo" }),
-  ]]];
-  if (p === "instagram") return [["Résumé", [followers, gained, tile("play", "Publications", num(m.posts))]]];
+  if (p === "tiktok") return [
+    ["Résumé", [
+      followers, gained, tile("heart", "J'aime", num(m.likes)),
+      tile("play", "Vidéos", num(m.videos)), tile("heart", "J'aime par vidéo", num(per(m.likes, m.videos)), { sub: "depuis la création" }),
+    ]],
+    ...(recent ? [["Vidéos récentes", recent]] : []),
+  ];
+  if (p === "instagram") return [
+    ["Résumé", [followers, gained, tile("play", "Publications", num(m.posts))]],
+    ...(m.avg_likes != null ? [["Publications récentes", [
+      tile("heart", "J'aime moyens", num(m.avg_likes), { sub: "10 dernières publications" }),
+      ...(m.avg_comments != null ? [tile("chat", "Commentaires moyens", num(m.avg_comments), { sub: "par publication" })] : []),
+      ...(m.engagement != null ? [tile("smile", "Taux d'engagement", pctText(m.engagement), { sub: "(j'aime + commentaires) / abonnés" })] : []),
+    ]]] : []),
+  ];
   if (p === "discord") {
     const presence = m.followers ? (m.online / m.followers) * 100 : null;
     const created = d.info.created;
@@ -282,8 +292,8 @@ function renderDetail() {
   $("pPosts").innerHTML = posts.length
     ? `<h3 class="sh">Dernières publications</h3><div class="posts">${posts.map((x) => {
         const pill = (icn, v) => (v == null ? "" : `<span class="pill-stat">${ui(icn)}${num(v)}</span>`);
-        return `<a class="post" href="${esc(x.url)}" target="_blank" rel="noopener" title="${esc(x.title)}" style="background-image:url('${esc(encodeURI(x.thumb).replace(/'/g, "%27"))}')">
-          <span class="play">${ui("play")}</span>
+        return `<a class="post${x.vertical ? " tall" : ""}" href="${esc(x.url)}" target="_blank" rel="noopener" title="${esc(x.title)}" style="background-image:url('${esc(encodeURI(x.thumb).replace(/'/g, "%27"))}')">
+          ${x.reel ? '<span class="tag-reel">Reel</span>' : ""}${x.photo ? "" : `<span class="play">${ui("play")}</span>`}
           <span class="stats">${pill("eye", x.views)}${pill("heart", x.likes)}${pill("chat", x.comments)}</span></a>`;
       }).join("")}</div>`
     : "";

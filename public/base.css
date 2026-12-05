@@ -111,6 +111,8 @@ a.brand:hover .logo{transform:scale(1.04)}
 .post .stats{position:relative;display:flex;flex-wrap:wrap;gap:4px}
 .pill-stat{display:inline-flex;align-items:center;gap:4px;background:rgba(0,0,0,.5);color:#fff;border-radius:9999px;padding:4px 8px;font-size:12px;font-weight:600}
 .pill-stat .ico{width:13px;height:13px}
+.post.tall{width:180px;aspect-ratio:9/16}
+.tag-reel{position:absolute;top:10px;left:10px;background:rgba(0,0,0,.5);color:#fff;border-radius:9999px;padding:3px 9px;font-size:11px;font-weight:600;text-transform:uppercase}
 .post:hover{filter:brightness(1.08)}
 
 /* Graphique */

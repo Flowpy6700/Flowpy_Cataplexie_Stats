@@ -258,7 +258,7 @@ async function handle(req, res) {
     if (path === "/auth/tiktok/start") {
       const q = new URLSearchParams({
         client_key: env.TIKTOK_CLIENT_KEY || "",
-        scope: "user.info.basic,user.info.profile,user.info.stats",
+        scope: "user.info.basic,user.info.profile,user.info.stats,video.list",
         response_type: "code",
         redirect_uri: `${base}/auth/tiktok/callback`,
         state: await newState("tiktok"),
