@@ -96,7 +96,7 @@ async function loadProfile() {
   $("bio").textContent = (EN && p.bio_en) || p.bio;
   // 3e valeur facultative : une image à la place de l’icône (ex. le logo AFK TV)
   $("socials").innerHTML = (p.socials || []).map(([l, u, img]) =>
-    `<a href="${esc(u)}" target="_blank" rel="noopener">${img ? `<img class="ico logo" src="${esc(img)}" alt="">` : icon(platformOf(l))}${esc(l)}</a>`).join("");
+    `<a href="${esc(u)}" target="_blank" rel="noopener" class="brand-${platformOf(l) || "autre"}">${img ? `<img class="ico logo" src="${esc(img)}" alt="">` : icon(platformOf(l))}${esc(l)}</a>`).join("");
 
   const a = p.audience;
   $("audSec").hidden = !a;
@@ -268,7 +268,7 @@ function groupsFor(p, d) {
         tile("people", L("Spectateurs actuels", "Current viewers"), l?.live ? num(l.viewers) : "0"),
         tile("people", L("Pic de spectateurs", "Peak viewers"), num(a.viewers?.max), { sub: aggText(a.viewers) }),
       ]],
-      ...(m.avg_views != null ? [[L("Rediffusions", "Past broadcasts"), [tile("eye", L("Vues moyennes", "Average views"), num(m.avg_views), { sub: L("10 derniers lives", "last 10 streams") })]]] : []),
+      ...(m.avg_views != null ? [[L("Rediffusions", "Past broadcasts"), [tile("eye", L("Vues moyennes", "Average views"), num(m.avg_views), { sub: L(`${d.posts?.length || 10} derniers lives`, `last ${d.posts?.length || 10} streams`) })]]] : []),
     ];
   }
   if (p === "tiktok") return [
