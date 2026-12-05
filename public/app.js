@@ -168,10 +168,18 @@ function groupsFor(p, d) {
   const gained = tile("trend", "Nouveaux " + PF[p].unit, g ? signed(g.abs) : "—", { sub: r });
   const per = (total, count) => (total != null && count ? total / count : null);
 
-  if (p === "youtube") return [["Résumé", [
-    followers, gained, tile("eye", "Vues totales", num(m.views)),
-    tile("play", "Vidéos", num(m.videos)), tile("eye", "Vues moyennes", num(per(m.views, m.videos)), { sub: "par vidéo" }),
-  ]]];
+  const recent = (m.avg_views != null) && [
+    tile("eye", "Vues moyennes", num(m.avg_views), { sub: "10 dernières vidéos" }),
+    ...(m.avg_likes != null ? [tile("heart", "J'aime moyens", num(m.avg_likes), { sub: "par vidéo" })] : []),
+    ...(m.engagement != null ? [tile("smile", "Taux d'engagement", pctText(m.engagement), { sub: "(j'aime + commentaires) / vues" })] : []),
+  ];
+  if (p === "youtube") return [
+    ["Résumé", [
+      followers, gained, tile("eye", "Vues totales", num(m.views)),
+      tile("play", "Vidéos", num(m.videos)), tile("eye", "Vues par vidéo", num(per(m.views, m.videos)), { sub: "depuis la création" }),
+    ]],
+    ...(recent ? [["Vidéos récentes", recent]] : []),
+  ];
   if (p === "twitch") {
     const l = state.live;
     return [
@@ -181,6 +189,7 @@ function groupsFor(p, d) {
         tile("people", "Spectateurs actuels", l?.live ? num(l.viewers) : "0"),
         tile("people", "Pic de spectateurs", num(a.viewers?.max), { sub: r }),
       ]],
+      ...(m.avg_views != null ? [["Vidéos", [tile("eye", "Vues moyennes", num(m.avg_views), { sub: "10 dernières vidéos" })]]] : []),
     ];
   }
   if (p === "tiktok") return [["Résumé", [
@@ -263,6 +272,17 @@ function renderDetail() {
     .map(([title, tiles]) => `<h3 class="sh">${title}</h3><div class="grid">${layout(tiles.map((t) => ({
       html: d.manual ? tileHTML(t).replace(/<svg class="ico chk"[\s\S]*?<\/svg>/, "") : tileHTML(t),
     })))}</div>`).join("");
+
+  // Dernières publications : vignettes défilantes avec vues, j'aime, commentaires
+  const posts = (d.posts || []).filter((x) => x.thumb);
+  $("pPosts").innerHTML = posts.length
+    ? `<h3 class="sh">Dernières publications</h3><div class="posts">${posts.map((x) => {
+        const pill = (icn, v) => (v == null ? "" : `<span class="pill-stat">${ui(icn)}${num(v)}</span>`);
+        return `<a class="post" href="${esc(x.url)}" target="_blank" rel="noopener" title="${esc(x.title)}" style="background-image:url('${esc(encodeURI(x.thumb).replace(/'/g, "%27"))}')">
+          <span class="play">${ui("play")}</span>
+          <span class="stats">${pill("eye", x.views)}${pill("heart", x.likes)}${pill("chat", x.comments)}</span></a>`;
+      }).join("")}</div>`
+    : "";
 
   $("ranges").innerHTML = RANGES.map(([k, l]) => `<button type="button" data-r="${k}" aria-pressed="${k === state.range}">${l}</button>`).join("");
   document.querySelectorAll("#ranges button").forEach((b) =>

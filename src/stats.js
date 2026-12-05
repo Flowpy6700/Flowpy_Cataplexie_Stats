@@ -21,7 +21,7 @@ export async function getStats(rangeKey) {
   const blank = () => ({ ok: true, info: {}, metrics: {}, series: {}, agg: {} });
   for (const { k, v: s } of statuses) {
     // Les messages d'erreur détaillés restent dans /admin, pas sur la page publique
-    platforms[k.slice(7)] = { ...blank(), ok: s.ok, ts: s.ts ?? null, info: s.info ?? {}, metrics: s.metrics ?? {} };
+    platforms[k.slice(7)] = { ...blank(), ok: s.ok, ts: s.ts ?? null, info: s.info ?? {}, metrics: s.metrics ?? {}, posts: s.posts ?? [] };
   }
   for (const r of rows) {
     const p = (platforms[r.platform] ??= blank());

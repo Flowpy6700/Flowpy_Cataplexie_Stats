@@ -115,6 +115,21 @@ async function instagramToken(env) {
   return t.access_token;
 }
 
+// Moyennes sur les dernières publications : vues, j'aime, commentaires, taux d'engagement
+function averages(posts) {
+  const avg = (k) => {
+    const vals = posts.map((p) => p[k]).filter((v) => Number.isFinite(v));
+    return vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : null;
+  };
+  const views = avg("views"), likes = avg("likes"), comments = avg("comments");
+  return {
+    avg_views: views,
+    avg_likes: likes,
+    avg_comments: comments,
+    engagement: views && likes != null ? ((likes + (comments || 0)) / views) * 100 : null,
+  };
+}
+
 /* ---------- Les 5 plateformes ----------
    Chaque collecteur renvoie { info, metrics }. "followers" est la métrique principale (abonnés / membres). */
 export const PLATFORMS = {
@@ -123,19 +138,38 @@ export const PLATFORMS = {
     async collect(e) {
       const ch = e.YOUTUBE_CHANNEL.trim();
       const sel = ch.startsWith("@") ? `forHandle=${encodeURIComponent(ch)}` : `id=${encodeURIComponent(ch)}`;
-      const d = await getJSON(
-        `https://www.googleapis.com/youtube/v3/channels?part=statistics,snippet&${sel}&key=${encodeURIComponent(e.YOUTUBE_API_KEY)}`
-      );
+      const key = `key=${encodeURIComponent(e.YOUTUBE_API_KEY)}`;
+      const d = await getJSON(`https://www.googleapis.com/youtube/v3/channels?part=statistics,snippet,contentDetails&${sel}&${key}`);
       const c = d.items?.[0];
       if (!c) throw new Error("Chaîne YouTube introuvable : vérifie YOUTUBE_CHANNEL");
       const s = c.statistics;
+      const metrics = {
+        followers: s.hiddenSubscriberCount ? null : Number(s.subscriberCount),
+        views: Number(s.viewCount),
+        videos: Number(s.videoCount),
+      };
+      // Les 10 dernières vidéos (2 unités de quota par relevé) : vignettes + moyennes d'engagement
+      let posts = [];
+      try {
+        const uploads = c.contentDetails?.relatedPlaylists?.uploads;
+        const pl = await getJSON(`https://www.googleapis.com/youtube/v3/playlistItems?part=contentDetails&maxResults=10&playlistId=${uploads}&${key}`);
+        const ids = pl.items.map((i) => i.contentDetails.videoId).join(",");
+        const v = await getJSON(`https://www.googleapis.com/youtube/v3/videos?part=statistics,snippet&id=${ids}&${key}`);
+        posts = v.items.map((x) => ({
+          url: `https://www.youtube.com/watch?v=${x.id}`,
+          thumb: (x.snippet.thumbnails.high || x.snippet.thumbnails.medium || x.snippet.thumbnails.default).url,
+          title: x.snippet.title,
+          date: x.snippet.publishedAt,
+          views: Number(x.statistics.viewCount ?? 0),
+          likes: x.statistics.likeCount != null ? Number(x.statistics.likeCount) : null,
+          comments: x.statistics.commentCount != null ? Number(x.statistics.commentCount) : null,
+        }));
+        Object.assign(metrics, averages(posts));
+      } catch (err) { console.error("youtube vidéos :", err.message); }
       return {
         info: { name: c.snippet.title, handle: c.snippet.customUrl || "", url: `https://www.youtube.com/channel/${c.id}` },
-        metrics: {
-          followers: s.hiddenSubscriberCount ? null : Number(s.subscriberCount),
-          views: Number(s.viewCount),
-          videos: Number(s.videoCount),
-        },
+        metrics,
+        posts,
       };
     },
   },
@@ -146,9 +180,25 @@ export const PLATFORMS = {
       const u = await twitchUser(e);
       const f = await helix(e, `channels/followers?broadcaster_id=${u.id}`);
       const s = (await helix(e, `streams?user_id=${u.id}`)).data?.[0];
+      const metrics = { followers: f.total, viewers: s ? s.viewer_count : 0 };
+      // Les 10 dernières vidéos (rediffusions, extraits, uploads)
+      let posts = [];
+      try {
+        const v = await helix(e, `videos?user_id=${u.id}&first=10`);
+        posts = v.data.map((x) => ({
+          url: x.url,
+          thumb: x.thumbnail_url ? x.thumbnail_url.replace("%{width}", "440").replace("%{height}", "248") : "",
+          title: x.title,
+          date: x.created_at,
+          views: x.view_count,
+          duration: x.duration,
+        }));
+        Object.assign(metrics, averages(posts));
+      } catch (err) { console.error("twitch vidéos :", err.message); }
       return {
         info: { name: u.display_name, handle: `@${u.login}`, url: `https://www.twitch.tv/${u.login}` },
-        metrics: { followers: f.total, viewers: s ? s.viewer_count : 0 },
+        metrics,
+        posts,
       };
     },
   },
@@ -229,7 +279,7 @@ export async function collectAll(env) {
       try {
         const r = await def.collect(env);
         await insertSnapshots(p, r.metrics, ts);
-        await kvSet(`status:${p}`, { ok: true, ts, info: r.info, metrics: r.metrics });
+        await kvSet(`status:${p}`, { ok: true, ts, info: r.info, metrics: r.metrics, posts: r.posts || [] });
         results[p] = { ok: true, metrics: r.metrics };
       } catch (err) {
         const msg = String(err?.message || err);
