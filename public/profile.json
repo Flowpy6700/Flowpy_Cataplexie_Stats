@@ -73,5 +73,17 @@
       "1 Reel + partage en story"
     ]
   ],
-  "theme": {}
+  "theme": {},
+  "manual": {
+    "date": "2026-12-05",
+    "tiktok": {
+      "followers": 424,
+      "likes": 28800,
+      "videos": null
+    },
+    "instagram": {
+      "followers": 688,
+      "posts": 298
+    }
+  }
 }

@@ -122,7 +122,20 @@ function available() {
 }
 const linkOf = (p) => state.profile?.links?.[p] || state.data?.platforms?.[p]?.info.url || "";
 
+// Plateforme pas encore connectée à son API : on affiche les chiffres saisis à la main (profil → "manual")
+function mergeManual() {
+  const P = state.data.platforms, man = state.profile?.manual || {};
+  for (const k of ORDER) {
+    const m = man[k];
+    if (!m || m.followers == null) continue;
+    const api = P[k];
+    if (api && (api.metrics.followers != null || api.series.followers)) continue; // l'API a la priorité
+    P[k] = { ok: true, manual: man.date || true, ts: null, info: { handle: state.profile.handle || "" }, metrics: { ...m }, series: {}, agg: {} };
+  }
+}
+
 function renderStats() {
+  mergeManual();
   const P = state.data.platforms;
   const list = available();
 
@@ -136,6 +149,8 @@ function renderStats() {
       return link ? `<a href="${esc(link)}" target="_blank" rel="noopener" title="${PF[p].label}">${inner}</a>` : `<a title="${PF[p].label}">${inner}</a>`;
     }).join("");
 
+  const wanted = location.hash.slice(1);
+  if (list.includes(wanted) && !state.picked) state.sel = wanted; // lien direct …/#tiktok
   if (!list.includes(state.sel)) state.sel = list.slice().sort((a, b) => (P[b].metrics.followers || 0) - (P[a].metrics.followers || 0))[0] || null;
   const last = Math.max(0, ...list.map((p) => P[p].ts || 0));
   $("status").textContent = last ? `Dernier relevé : ${dateFR(last, { dateStyle: "long", timeStyle: "short" })}. Mise à jour automatique.` : "";
@@ -219,15 +234,20 @@ function renderDetail() {
   $("pftabs").innerHTML = list.map((k) =>
     `<button type="button" role="tab" data-p="${k}" aria-selected="${k === p}" aria-controls="panel" title="${PF[k].label}">${icon(k)}${esc(handleOf(k))}</button>`).join("");
   document.querySelectorAll("#pftabs button").forEach((b) =>
-    b.addEventListener("click", () => { state.sel = b.dataset.p; history.replaceState(null, "", `#${state.sel}`); renderDetail(); })
+    b.addEventListener("click", () => { state.sel = b.dataset.p; state.picked = true; history.replaceState(null, "", `#${state.sel}`); renderDetail(); })
   );
 
   $("pName").textContent = def.label;
   $("pHandle").textContent = p === "discord" ? d.info.name || "" : d.info.handle || "";
-  $("pSync").innerHTML = d.ts
-    ? `${ui("check")}Synchronisé avec ${def.label} le ${esc(dateFR(d.ts, { day: "numeric", month: "short" }))}`
-    : `En attente de ${def.label}`;
-  $("pPeriod").textContent = `Données des ${PERIOD_TEXT[state.range]}${d.ts ? ` / Mis à jour le ${dateFR(d.ts, { day: "numeric", month: "short" })}` : ""}`;
+  const manualDate = typeof d.manual === "string" ? new Date(d.manual).toLocaleDateString("fr-FR", { day: "numeric", month: "short" }) : "";
+  $("pSync").innerHTML = d.manual
+    ? `Chiffres déclarés${manualDate ? ` le ${esc(manualDate)}` : ""}`
+    : d.ts
+      ? `${ui("check")}Synchronisé avec ${def.label} le ${esc(dateFR(d.ts, { day: "numeric", month: "short" }))}`
+      : `En attente de ${def.label}`;
+  $("pPeriod").textContent = d.manual
+    ? `Synchronisation automatique bientôt disponible`
+    : `Données des ${PERIOD_TEXT[state.range]}${d.ts ? ` / Mis à jour le ${dateFR(d.ts, { day: "numeric", month: "short" })}` : ""}`;
 
   // Bandeau vert quand ça progresse (uniquement des faits mesurés)
   const g = d.growth;
@@ -236,8 +256,13 @@ function renderDetail() {
     $("pBanner").innerHTML = `${ui("check")}<div><b>En croissance</b><br>${esc(handleOf(p))} a gagné <b>${signed(g.abs)} ${def.unit}</b>${g.pct != null ? ` (+${pctText(g.pct)})` : ""} ${RANGE_TEXT[state.range]}.</div>`;
   }
 
-  $("pGroups").innerHTML = groupsFor(p, d).map(([title, tiles]) =>
-    `<h3 class="sh">${title}</h3><div class="grid">${layout(tiles.map((t) => ({ html: tileHTML(t) })))}</div>`).join("");
+  // Chiffres manuels : pas de coche « vérifié » et pas de cases vides (pas d'historique)
+  $("pGroups").innerHTML = groupsFor(p, d)
+    .map(([title, tiles]) => [title, d.manual ? tiles.filter((t) => t.value !== "—") : tiles])
+    .filter(([, tiles]) => tiles.length)
+    .map(([title, tiles]) => `<h3 class="sh">${title}</h3><div class="grid">${layout(tiles.map((t) => ({
+      html: d.manual ? tileHTML(t).replace(/<svg class="ico chk"[\s\S]*?<\/svg>/, "") : tileHTML(t),
+    })))}</div>`).join("");
 
   $("ranges").innerHTML = RANGES.map(([k, l]) => `<button type="button" data-r="${k}" aria-pressed="${k === state.range}">${l}</button>`).join("");
   document.querySelectorAll("#ranges button").forEach((b) =>
@@ -253,6 +278,9 @@ function renderChart() {
   $("chartTitle").textContent = p ? `Croissance des ${PF[p].unit}` : "Croissance";
 
   const empty = series.length < 2;
+  $("chartEmpty").textContent = P[p]?.manual
+    ? `La courbe apparaîtra une fois ${PF[p].label} connecté.`
+    : "La courbe apparaîtra après quelques relevés (un toutes les 15 minutes).";
   $("chartEmpty").hidden = !empty;
   $("chart").parentElement.hidden = empty;
   if (empty || !window.Chart) return;

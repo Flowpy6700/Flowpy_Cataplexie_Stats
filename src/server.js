@@ -113,6 +113,16 @@ async function saveProfile(req) {
     bio: String(form.get("bio") ?? "").replace(/\r/g, "").trim().slice(0, 2000),
   };
   if (!edits.name) delete edits.name; // le nom ne peut pas être vide
+  // Chiffres saisis à la main pour les plateformes pas encore connectées (« 28 800 » ou « 28800 »)
+  const int = (v) => {
+    const n = parseInt(String(v ?? "").replace(/[\s.,]/g, ""), 10);
+    return Number.isFinite(n) && n >= 0 ? n : null;
+  };
+  edits.manual = {
+    date: new Date().toISOString().slice(0, 10),
+    tiktok: { followers: int(form.get("m_tiktok_followers")), likes: int(form.get("m_tiktok_likes")), videos: int(form.get("m_tiktok_videos")) },
+    instagram: { followers: int(form.get("m_instagram_followers")), posts: int(form.get("m_instagram_posts")) },
+  };
   await kvSet("profile", edits);
 }
 
@@ -143,6 +153,15 @@ button{font:inherit;font-weight:600;border:0;border-radius:8px;padding:10px 16px
   <div id="tags">${(p.tags || []).map(tagInput).join("")}${tagInput()}</div>
   <button type="button" class="add" id="add">+ Ajouter un tag</button>
   <label for="bio">Bio</label><textarea id="bio" name="bio" maxlength="2000">${esc(p.bio)}</textarea>
+  <h2 style="margin-top:32px">Chiffres manuels</h2>
+  <p class="hint">Pour TikTok et Instagram tant qu'ils ne sont pas connectés. Dès que la connexion fonctionne, les chiffres officiels les remplacent automatiquement. Laisse vide pour ne rien afficher.</p>
+  ${[
+    ["m_tiktok_followers", "Abonnés TikTok", p.manual?.tiktok?.followers],
+    ["m_tiktok_likes", "J'aime TikTok", p.manual?.tiktok?.likes],
+    ["m_tiktok_videos", "Vidéos TikTok", p.manual?.tiktok?.videos],
+    ["m_instagram_followers", "Followers Instagram", p.manual?.instagram?.followers],
+    ["m_instagram_posts", "Publications Instagram", p.manual?.instagram?.posts],
+  ].map(([n, l, v]) => `<label for="${n}">${l}</label><input id="${n}" name="${n}" inputmode="numeric" value="${esc(v ?? "")}" placeholder="Ex. 1250">`).join("")}
   <button class="save" type="submit">Enregistrer</button>
 </form>
 <p><a href="/admin?key=${key}">← Retour à l'admin</a> · <a href="/" target="_blank">Voir le media kit</a></p>
