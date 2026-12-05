@@ -73,8 +73,12 @@ button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
 .socials a:hover{text-decoration:underline}
 .socials .ico{width:18px;height:18px}
 .socials .ico.logo{border-radius:4px}
-/* Twitch : logo aux couleurs officielles (glyphe blanc sur violet), comme le carré rouge AFK TV */
-.socials .brand-twitch .ico{fill:#fff;background:#9146ff;border-radius:4px;padding:3px;box-sizing:border-box}
+/* Logos aux couleurs officielles (glyphe blanc sur la couleur de la marque), comme les images AFK TV, Instagram et TikTok */
+.socials [class^=brand-] .ico:not(.logo){fill:#fff;border-radius:4px;padding:3px;box-sizing:border-box;background:#0e172c}
+.socials .brand-twitch .ico{background:#9146ff}
+.socials .brand-discord .ico{background:#5865f2}
+.socials .brand-youtube .ico{background:#ff0000}
+.socials .brand-threads .ico,.socials .brand-x .ico{background:#000}
 
 /* Marques : logos ronds */
 .brands{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:24px;margin-top:10px}
