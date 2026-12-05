@@ -189,14 +189,24 @@ export const PLATFORMS = {
         views: Number(s.viewCount),
         videos: Number(s.videoCount),
       };
-      // Les 10 dernières vidéos (2 unités de quota par relevé) : vignettes + moyennes d'engagement
+      // 10 dernières vidéos longues + 10 derniers Shorts (3 unités de quota par relevé) : vignettes + moyennes.
+      // YouTube tient deux listes automatiques par chaîne : UULF… (vidéos longues) et UUSH… (Shorts).
       let posts = [];
       try {
-        const uploads = c.contentDetails?.relatedPlaylists?.uploads;
-        const pl = await getJSON(`https://www.googleapis.com/youtube/v3/playlistItems?part=contentDetails&maxResults=10&playlistId=${uploads}&${key}`);
-        const ids = pl.items.map((i) => i.contentDetails.videoId).join(",");
+        const base = c.id.slice(2);
+        const list = async (prefix) => {
+          try {
+            const pl = await getJSON(`https://www.googleapis.com/youtube/v3/playlistItems?part=contentDetails&maxResults=10&playlistId=${prefix}${base}&${key}`);
+            return pl.items.map((i) => i.contentDetails.videoId);
+          } catch { return []; } // liste absente (aucun Short, par exemple)
+        };
+        let [longs, shorts] = await Promise.all([list("UULF"), list("UUSH")]);
+        if (!longs.length && !shorts.length) longs = await list("UU"); // repli : toutes les vidéos mélangées
+        const isShort = new Set(shorts);
+        const ids = [...longs, ...shorts].join(",");
         const v = await getJSON(`https://www.googleapis.com/youtube/v3/videos?part=statistics,snippet&id=${ids}&${key}`);
         posts = v.items.map((x) => ({
+          short: isShort.has(x.id), vertical: isShort.has(x.id),
           url: `https://www.youtube.com/watch?v=${x.id}`,
           thumb: (x.snippet.thumbnails.high || x.snippet.thumbnails.medium || x.snippet.thumbnails.default).url,
           title: x.snippet.title,
@@ -205,7 +215,13 @@ export const PLATFORMS = {
           likes: x.statistics.likeCount != null ? Number(x.statistics.likeCount) : null,
           comments: x.statistics.commentCount != null ? Number(x.statistics.commentCount) : null,
         }));
-        Object.assign(metrics, averages(posts));
+        // Moyennes sur les vidéos longues ; celles des Shorts à part (leurs vues n'ont pas la même échelle)
+        const longPosts = posts.filter((x) => !x.short), shortPosts = posts.filter((x) => x.short);
+        Object.assign(metrics, averages(longPosts.length ? longPosts : posts));
+        if (shortPosts.length) {
+          const s = averages(shortPosts);
+          Object.assign(metrics, { shorts_avg_views: s.avg_views, shorts_avg_likes: s.avg_likes, shorts_engagement: s.engagement });
+        }
       } catch (err) { console.error("youtube vidéos :", err.message); }
       let exact = null;
       try {

@@ -183,6 +183,11 @@ function groupsFor(p, d) {
       tile("play", "Vidéos", num(m.videos)), tile("eye", "Vues par vidéo", num(per(m.views, m.videos)), { sub: "depuis la création" }),
     ]],
     ...(recent ? [["Vidéos récentes", recent]] : []),
+    ...(m.shorts_avg_views != null ? [["Shorts récents", [
+      tile("eye", "Vues moyennes", num(m.shorts_avg_views), { sub: "10 derniers Shorts" }),
+      ...(m.shorts_avg_likes != null ? [tile("heart", "J'aime moyens", num(m.shorts_avg_likes), { sub: "par Short" })] : []),
+      ...(m.shorts_engagement != null ? [tile("smile", "Taux d'engagement", pctText(m.shorts_engagement), { sub: "(j'aime + commentaires) / vues" })] : []),
+    ]]] : []),
   ];
   if (p === "twitch") {
     const l = state.live;
@@ -289,14 +294,17 @@ function renderDetail() {
 
   // Dernières publications : vignettes défilantes avec vues, j'aime, commentaires
   const posts = (d.posts || []).filter((x) => x.thumb);
-  $("pPosts").innerHTML = posts.length
-    ? `<h3 class="sh">Dernières publications</h3><div class="posts">${posts.map((x) => {
-        const pill = (icn, v) => (v == null ? "" : `<span class="pill-stat">${ui(icn)}${num(v)}</span>`);
-        return `<a class="post${x.vertical ? " tall" : ""}" href="${esc(x.url)}" target="_blank" rel="noopener" title="${esc(x.title)}" style="background-image:url('${esc(encodeURI(x.thumb).replace(/'/g, "%27"))}')">
-          ${x.reel ? '<span class="tag-reel">Reel</span>' : ""}${x.photo ? "" : `<span class="play">${ui("play")}</span>`}
-          <span class="stats">${pill("eye", x.views)}${pill("heart", x.likes)}${pill("chat", x.comments)}</span></a>`;
-      }).join("")}</div>`
-    : "";
+  // Dernières publications : vignettes défilantes avec vues, j'aime, commentaires (YouTube : vidéos et Shorts séparés)
+  const card = (x) => {
+    const pill = (icn, v) => (v == null ? "" : `<span class="pill-stat">${ui(icn)}${num(v)}</span>`);
+    return `<a class="post${x.vertical ? " tall" : ""}" href="${esc(x.url)}" target="_blank" rel="noopener" title="${esc(x.title)}" style="background-image:url('${esc(encodeURI(x.thumb).replace(/'/g, "%27"))}')">
+      ${x.reel ? '<span class="tag-reel">Reel</span>' : ""}${x.photo ? "" : `<span class="play">${ui("play")}</span>`}
+      <span class="stats">${pill("eye", x.views)}${pill("heart", x.likes)}${pill("chat", x.comments)}</span></a>`;
+  };
+  const row = (title, list) => (list.length ? `<h3 class="sh">${title}</h3><div class="posts">${list.map(card).join("")}</div>` : "");
+  $("pPosts").innerHTML = posts.some((x) => x.short)
+    ? row("Dernières vidéos", posts.filter((x) => !x.short)) + row("Derniers Shorts", posts.filter((x) => x.short))
+    : row("Dernières publications", posts);
 
   $("ranges").innerHTML = RANGES.map(([k, l]) => `<button type="button" data-r="${k}" aria-pressed="${k === state.range}">${l}</button>`).join("");
   document.querySelectorAll("#ranges button").forEach((b) =>
