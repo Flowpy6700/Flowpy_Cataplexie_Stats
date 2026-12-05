@@ -76,11 +76,84 @@ async function adminPage(res, url, base) {
   page(res, "Admin media kit", `<h1>Admin media kit</h1>
 <p>Adresses de retour (redirect URI) à déclarer dans les apps TikTok et Instagram :<br>
 <code>${esc(base)}/auth/tiktok/callback</code><br><code>${esc(base)}/auth/instagram/callback</code></p>
+<p><a class="btn" href="/admin/profile?key=${key}">Modifier le profil (tags, nom, bio…)</a></p>
 <p><a class="btn" href="/auth/tiktok/start?key=${key}">Connecter TikTok</a>
 <a class="btn" href="/auth/instagram/start?key=${key}">Connecter Instagram</a>
 <a class="btn" href="/admin/collect?key=${key}">Faire un relevé maintenant</a>
 <a class="btn" href="/">Voir le media kit</a></p>
 <table>${rows.join("")}</table>`);
+}
+
+/* ---------- Profil modifiable depuis /admin ----------
+   profile.json donne les valeurs de départ ; ce qui est modifié dans l'admin est gardé en base et passe devant. */
+const MAX_TAGS = 12;
+async function getProfile() {
+  const base = JSON.parse(await readFile(join(PUBLIC_DIR, "profile.json"), "utf8"));
+  return { ...base, ...((await kvGet("profile")) || {}) };
+}
+
+function readBody(req, limit = 20000) {
+  return new Promise((resolve, reject) => {
+    let body = "";
+    req.on("data", (c) => { body += c; if (body.length > limit) { reject(new Error("Formulaire trop long")); req.destroy(); } });
+    req.on("end", () => resolve(body));
+    req.on("error", reject);
+  });
+}
+
+async function saveProfile(req) {
+  const form = new URLSearchParams(await readBody(req));
+  const clean = (v, max) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, max);
+  const tags = [...new Set(form.getAll("tag").map((t) => clean(t, 40)).filter(Boolean))].slice(0, MAX_TAGS);
+  const edits = {
+    name: clean(form.get("name"), 80),
+    location: clean(form.get("location"), 80),
+    tags,
+    // La bio garde ses retours à la ligne
+    bio: String(form.get("bio") ?? "").replace(/\r/g, "").trim().slice(0, 2000),
+  };
+  if (!edits.name) delete edits.name; // le nom ne peut pas être vide
+  await kvSet("profile", edits);
+}
+
+async function profilePage(res, url) {
+  const key = encodeURIComponent(url.searchParams.get("key"));
+  const p = await getProfile();
+  const tagInput = (t = "") =>
+    `<div class="tagrow"><input name="tag" value="${esc(t)}" maxlength="40" placeholder="Ex. MINECRAFT"><button type="button" class="del" aria-label="Supprimer ce tag">✕</button></div>`;
+  page(res, "Modifier le profil", `<h1>Modifier le profil</h1>
+${url.searchParams.has("saved") ? '<p class="ok"><b>Enregistré.</b> Le media kit est à jour.</p>' : ""}
+<style>
+label{display:block;font-weight:600;margin:18px 0 6px}
+input,textarea{width:100%;font:inherit;padding:10px 12px;border:1px solid #DCDCE6;border-radius:8px;background:#fff;color:inherit}
+textarea{min-height:140px;resize:vertical}
+.tagrow{display:flex;gap:8px;margin-bottom:8px}
+.tagrow input{text-transform:uppercase}
+button{font:inherit;font-weight:600;border:0;border-radius:8px;padding:10px 16px;cursor:pointer}
+.del{background:#fff;border:1px solid #DCDCE6}
+.add{background:#fff;border:1px dashed #16142A}
+.save{background:#16142A;color:#fff;margin-top:24px}
+.hint{color:#5E5C72;font-size:14px;margin:4px 0 8px}
+</style>
+<form method="post" action="/admin/profile?key=${key}">
+  <label for="name">Nom</label><input id="name" name="name" value="${esc(p.name)}" maxlength="80" required>
+  <label for="location">Localisation</label><input id="location" name="location" value="${esc(p.location)}" maxlength="80" placeholder="Laisse vide pour la cacher">
+  <label>Tags</label>
+  <p class="hint">Les pastilles sous ton nom (jeux, thèmes…). ${MAX_TAGS} au maximum, dans l'ordre affiché.</p>
+  <div id="tags">${(p.tags || []).map(tagInput).join("")}${tagInput()}</div>
+  <button type="button" class="add" id="add">+ Ajouter un tag</button>
+  <label for="bio">Bio</label><textarea id="bio" name="bio" maxlength="2000">${esc(p.bio)}</textarea>
+  <button class="save" type="submit">Enregistrer</button>
+</form>
+<p><a href="/admin?key=${key}">← Retour à l'admin</a> · <a href="/" target="_blank">Voir le media kit</a></p>
+<script>
+const box = document.getElementById("tags"), tpl = ${JSON.stringify(tagInput())};
+box.addEventListener("click", (e) => { if (e.target.classList.contains("del")) e.target.parentElement.remove(); });
+document.getElementById("add").addEventListener("click", () => {
+  if (box.children.length >= ${MAX_TAGS}) return alert("${MAX_TAGS} tags au maximum");
+  box.insertAdjacentHTML("beforeend", tpl); box.lastElementChild.querySelector("input").focus();
+});
+</script>`);
 }
 
 async function serveStatic(res, pathname) {
@@ -101,6 +174,7 @@ async function handle(req, res) {
   const path = url.pathname;
 
   if (path === "/health") return send(res, 200, "ok", "text/plain");
+  if (path === "/api/profile") return json(res, await getProfile());
   if (path === "/api/stats") return json(res, await getStats(url.searchParams.get("range")), 60);
   if (path === "/api/live") {
     try { return json(res, await twitchLive(env), 30); }
@@ -126,6 +200,13 @@ async function handle(req, res) {
   if (path === "/admin" || path.startsWith("/admin/") || path.startsWith("/auth/")) {
     if (!isAdmin(url)) return page(res, "Accès refusé", "<p>Clé admin manquante ou incorrecte.</p>", 403);
     if (path === "/admin") return adminPage(res, url, base);
+    if (path === "/admin/profile") {
+      if (req.method === "POST") {
+        await saveProfile(req);
+        return redirect(res, `/admin/profile?key=${encodeURIComponent(url.searchParams.get("key"))}&saved=1`);
+      }
+      return profilePage(res, url);
+    }
     if (path === "/admin/collect") return json(res, await collectAll(env));
     if (path === "/auth/tiktok/start") {
       const q = new URLSearchParams({

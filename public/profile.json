@@ -1,9 +1,17 @@
 {
-  "name": "Flowpy",
+  "name": "Flowpy Cataplexie",
   "handle": "@flowpy_cataplexie",
-  "bio": "Créateur de contenu en live sur Twitch et en vidéo sur YouTube, TikTok et Instagram. Une communauté soudée qui se retrouve aussi sur Discord.",
-  "tags": ["Twitch", "YouTube", "TikTok", "Communauté Discord"],
+  "location": "Lille, Nord, FRANCE",
   "photo": "",
+  "cover": "",
+  "tags": [
+    "Twitch",
+    "YouTube",
+    "TikTok",
+    "Communauté Discord"
+  ],
+  "bio": "Créateur de contenu en live sur Twitch et en vidéo sur YouTube, TikTok et Instagram. Une communauté soudée qui se retrouve aussi sur Discord.",
+  "email": "cataplexiepro@gmail.com",
   "links": {
     "youtube": "https://www.youtube.com/@Flowpy_Cataplexie",
     "twitch": "https://www.twitch.tv/flowpy_cataplexie",
@@ -12,21 +20,58 @@
     "discord": "https://discord.gg/edDCuamQwc"
   },
   "socials": [
-    ["Twitch", "https://www.twitch.tv/flowpy_cataplexie"],
-    ["YouTube", "https://www.youtube.com/@Flowpy_Cataplexie"],
-    ["TikTok", "https://www.tiktok.com/@flowpy_cataplexie"],
-    ["Instagram", "https://www.instagram.com/flowpy_cataplexie"],
-    ["Discord", "https://discord.gg/edDCuamQwc"],
-    ["Threads", "https://www.threads.net/@flowpy_cataplexie"],
-    ["X", "https://twitter.com/LaCataplexie"]
+    [
+      "Twitch",
+      "https://www.twitch.tv/flowpy_cataplexie"
+    ],
+    [
+      "YouTube",
+      "https://www.youtube.com/@Flowpy_Cataplexie"
+    ],
+    [
+      "TikTok",
+      "https://www.tiktok.com/@flowpy_cataplexie"
+    ],
+    [
+      "Instagram",
+      "https://www.instagram.com/flowpy_cataplexie"
+    ],
+    [
+      "Discord",
+      "https://discord.gg/edDCuamQwc"
+    ],
+    [
+      "Threads",
+      "https://www.threads.net/@flowpy_cataplexie"
+    ],
+    [
+      "X",
+      "https://twitter.com/LaCataplexie"
+    ]
   ],
   "audience": null,
   "brands": [],
   "offers": [
-    ["Vidéo YouTube", "Sur demande", "Intégration dédiée ou placement dans une vidéo"],
-    ["Live Twitch", "Sur demande", "Mise en avant de ta marque pendant un live"],
-    ["Vidéo TikTok", "Sur demande", "1 vidéo de 30 à 60 s"],
-    ["Reel Instagram", "Sur demande", "1 Reel + partage en story"]
+    [
+      "Vidéo YouTube",
+      "Sur demande",
+      "Intégration dédiée ou placement dans une vidéo"
+    ],
+    [
+      "Live Twitch",
+      "Sur demande",
+      "Mise en avant de ta marque pendant un live"
+    ],
+    [
+      "Vidéo TikTok",
+      "Sur demande",
+      "1 vidéo de 30 à 60 s"
+    ],
+    [
+      "Reel Instagram",
+      "Sur demande",
+      "1 Reel + partage en story"
+    ]
   ],
-  "email": "cataplexiepro@gmail.com"
+  "theme": {}
 }

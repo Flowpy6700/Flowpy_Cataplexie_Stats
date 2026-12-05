@@ -1,4 +1,4 @@
-import { now, kvList, series } from "./db.js";
+import { now, kvList, series, aggregates } from "./db.js";
 
 // [durée affichée, taille d'un point du graphique] en secondes
 const RANGES = {
@@ -15,16 +15,20 @@ export async function getStats(rangeKey) {
   const [span, bucket] = RANGES[range];
   const since = now() - span;
 
-  const [statuses, rows] = await Promise.all([kvList("status:"), series(since, bucket)]);
+  const [statuses, rows, aggs] = await Promise.all([kvList("status:"), series(since, bucket), aggregates(since)]);
 
   const platforms = {};
+  const blank = () => ({ ok: true, info: {}, metrics: {}, series: {}, agg: {} });
   for (const { k, v: s } of statuses) {
     // Les messages d'erreur détaillés restent dans /admin, pas sur la page publique
-    platforms[k.slice(7)] = { ok: s.ok, ts: s.ts ?? null, info: s.info ?? {}, metrics: s.metrics ?? {}, series: {} };
+    platforms[k.slice(7)] = { ...blank(), ok: s.ok, ts: s.ts ?? null, info: s.info ?? {}, metrics: s.metrics ?? {} };
   }
   for (const r of rows) {
-    const p = (platforms[r.platform] ??= { ok: true, info: {}, metrics: {}, series: {} });
+    const p = (platforms[r.platform] ??= blank());
     (p.series[r.metric] ??= []).push([r.t, r.v]);
+  }
+  for (const a of aggs) {
+    (platforms[a.platform] ??= blank()).agg[a.metric] = { avg: a.avg, max: a.max };
   }
   for (const p of Object.values(platforms)) {
     const s = p.series.followers;

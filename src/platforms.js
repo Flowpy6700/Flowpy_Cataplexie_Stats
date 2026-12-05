@@ -187,12 +187,33 @@ export const PLATFORMS = {
   discord: {
     enabled: (e) => e.DISCORD_TOKEN && e.DISCORD_GUILD_ID,
     async collect(e) {
-      const g = await getJSON(`https://discord.com/api/v10/guilds/${encodeURIComponent(e.DISCORD_GUILD_ID)}?with_counts=true`, {
-        headers: { Authorization: `Bot ${e.DISCORD_TOKEN}`, "User-Agent": "DiscordBot (mediakit, 1.0)" },
-      });
+      const base = `https://discord.com/api/v10/guilds/${encodeURIComponent(e.DISCORD_GUILD_ID)}`;
+      const opts = { headers: { Authorization: `Bot ${e.DISCORD_TOKEN}`, "User-Agent": "DiscordBot (mediakit, 1.0)" } };
+      const g = await getJSON(`${base}?with_counts=true`, opts);
+      // Les salons sont un bonus : si le bot ne peut pas les lire, le reste s'affiche quand même
+      let text = null, voice = null;
+      try {
+        const channels = await getJSON(`${base}/channels`, opts);
+        text = channels.filter((c) => [0, 5, 15, 16].includes(c.type)).length; // texte, annonces, forums, médias
+        voice = channels.filter((c) => [2, 13].includes(c.type)).length;      // vocaux, conférences
+      } catch { /* permissions insuffisantes */ }
       return {
-        info: { name: g.name, handle: "", url: "" },
-        metrics: { followers: g.approximate_member_count, online: g.approximate_presence_count },
+        info: {
+          name: g.name, handle: "", url: "",
+          icon: g.icon ? `https://cdn.discordapp.com/icons/${g.id}/${g.icon}.png?size=128` : "",
+          boost_tier: g.premium_tier ?? 0,
+          // La date de création est inscrite dans l'identifiant du serveur
+          created: Number((BigInt(g.id) >> 22n) + 1420070400000n) / 1000,
+        },
+        metrics: {
+          followers: g.approximate_member_count,
+          online: g.approximate_presence_count,
+          boosts: g.premium_subscription_count ?? null,
+          text_channels: text,
+          voice_channels: voice,
+          roles: g.roles?.length ?? null,
+          emojis: g.emojis?.length ?? null,
+        },
       };
     },
   },

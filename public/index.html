@@ -5,77 +5,93 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Media Kit</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=DM+Sans:wght@400;500;700&family=JetBrains+Mono:wght@500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap">
 <link rel="stylesheet" href="base.css">
-<link rel="stylesheet" href="extra.css">
 </head>
 <body>
-<header class="hero"><div class="wrap">
-  <div class="avatar"><span id="initials"></span></div>
-  <div style="min-width:0">
-    <h1 id="name"></h1>
-    <div class="handle" id="handle"></div>
-    <p class="bio" id="bio"></p>
-    <div class="tags" id="tags"></div>
+<header class="hero">
+  <div class="cover" id="cover" aria-hidden="true"></div>
+  <div class="wrap hero-grid">
+    <div class="who">
+      <div class="avatar"><span id="initials"></span></div>
+      <h1 id="name"></h1>
+      <div class="loc" id="loc" hidden></div>
+      <div class="chips" id="tags"></div>
+    </div>
+    <aside class="collab">
+      <h2>Travaillons ensemble !</h2>
+      <p>Envoie-moi les détails de ton projet ici. J'ai hâte de travailler avec toi !</p>
+      <a class="pill" id="ctaMail" href="#contact">Me contacter</a>
+    </aside>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="block">
+    <div class="cap">Audience totale</div>
+    <div class="total" id="total">…</div>
+    <div class="counts" id="counts"></div>
+  </section>
+
+  <section class="block">
+    <div class="cap">À propos</div>
+    <p class="about" id="emailLine"></p>
+    <p class="about" id="bio"></p>
     <nav class="socials" id="socials" aria-label="Mes réseaux"></nav>
-    <div class="reach">
-      <div><div class="label">Audience totale</div><div class="big" id="total">…</div></div>
-      <div><div class="label" id="growthLabel">Croissance</div><div class="big" id="totalGrowth">…</div></div>
+  </section>
+
+  <section class="block" id="brandsSec">
+    <div class="cap">Ils m'ont fait confiance</div>
+    <div class="brands" id="brands"></div>
+  </section>
+
+  <section class="block" id="detail">
+    <div class="tabs" id="pftabs" role="tablist" aria-label="Plateforme"></div>
+    <div id="panel" role="tabpanel">
+      <div class="phead">
+        <div><h2 id="pName"></h2><div class="phandle" id="pHandle"></div></div>
+        <div class="psync"><span class="sync" id="pSync"></span><span class="period" id="pPeriod"></span></div>
+      </div>
+      <div class="banner" id="pBanner" hidden></div>
+      <div id="pGroups"></div>
+      <div class="charthead">
+        <h3 id="chartTitle">Croissance</h3>
+        <div class="seg" id="ranges" role="group" aria-label="Période"></div>
+      </div>
+      <div class="tile chartbox">
+        <div class="canvaswrap"><canvas id="chart" aria-label="Graphique de croissance"></canvas></div>
+        <div class="empty" id="chartEmpty" hidden>La courbe apparaîtra après quelques relevés (un toutes les 15 minutes).</div>
+      </div>
     </div>
-  </div>
-</div></header>
+    <p class="status" id="status"></p>
+  </section>
 
-<section><div class="wrap">
-  <h2>Mes réseaux</h2>
-  <div class="platforms" id="platforms"></div>
-  <div class="chartbox">
-    <div class="charthead">
-      <h3 id="chartTitle">Croissance</h3>
-      <div class="seg" id="ranges"></div>
+  <section class="block" id="audSec">
+    <h3 class="sh">Audience</h3>
+    <div class="grid">
+      <div class="tile span3"><div class="tl">Genre</div><div class="split" id="gender"></div><div class="legend" id="genderLegend"></div></div>
+      <div class="tile span3"><div class="tl">Tranches d'âge</div><div class="bars" id="ages"></div></div>
+      <div class="tile span6"><div class="tl">Pays principaux</div><div class="bars" id="countries"></div></div>
     </div>
-    <div class="canvaswrap"><canvas id="chart" aria-label="Graphique de croissance des abonnés"></canvas></div>
-    <div class="empty" id="chartEmpty" hidden>La courbe apparaîtra après quelques relevés (un toutes les 15 minutes).</div>
-  </div>
-  <p class="status" id="status"></p>
-</div></section>
+    <p class="note" id="audSource"></p>
+  </section>
 
-<section id="audSec"><div class="wrap">
-  <h2>Mon audience</h2>
-  <div class="aud">
-    <div>
-      <h3>Genre</h3>
-      <div class="split" id="gender"></div>
-      <div class="legend" id="genderLegend"></div>
-      <h3 style="margin-top:28px">Pays principaux</h3>
-      <div class="bars" id="countries"></div>
-    </div>
-    <div>
-      <h3>Tranches d'âge</h3>
-      <div class="bars" id="ages"></div>
-    </div>
-  </div>
-  <p class="note" id="audSource"></p>
-</div></section>
+  <section class="block">
+    <h3 class="sh">Offres de collaboration</h3>
+    <div class="grid" id="offers"></div>
+    <p class="note">Tarifs ajustables selon le brief, la durée d'usage et l'exclusivité.</p>
+  </section>
 
-<section id="brandsSec"><div class="wrap">
-  <h2>Ils m'ont fait confiance</h2>
-  <div class="brands" id="brands"></div>
-</div></section>
+  <section class="block" id="contact">
+    <div class="cap">Contact</div>
+    <div class="mail"><a class="pill" id="mailto" href="#">Envoyer un e-mail</a><code id="email"></code><button class="ghost" id="copy" type="button">Copier</button></div>
+  </section>
+</main>
 
-<section><div class="wrap">
-  <h2>Offres de collaboration</h2>
-  <div class="offers" id="offers"></div>
-  <p class="note">Tarifs ajustables selon le brief, la durée d'usage et l'exclusivité.</p>
-</div></section>
-
-<section><div class="wrap contact">
-  <h2>Travaillons ensemble</h2>
-  <div class="mail"><code id="email"></code><button id="copy" type="button">Copier</button></div>
-</div></section>
-
-<footer><div class="wrap" id="foot"></div></footer>
+<footer class="wrap" id="foot"></footer>
 
 <script src="chart.umd.js"></script>
+<script src="icons.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
