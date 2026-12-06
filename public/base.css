@@ -62,15 +62,33 @@ button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
 .counts .ico{width:22px;height:22px}
 
 /* Temps forts sous l'audience totale */
-.highlights{display:flex;flex-wrap:wrap;gap:16px;margin-top:28px}
-.hl{flex:1 1 200px;background:var(--tile);border-radius:8px;padding:20px 20px}
-.hl b{display:block;font-size:30px;font-weight:700;line-height:1.1;letter-spacing:-.42px;font-variant-numeric:tabular-nums}
-.hl span{display:block;font-size:15px;font-weight:500;margin-top:8px;color:var(--muted);line-height:1.4}
-/* Le premier chiffre est le message principal : pleine largeur, très grand, avec son explication à côté */
-.hl:first-child{flex:1 1 100%;display:flex;align-items:center;justify-content:space-between;gap:12px 40px;flex-wrap:wrap;padding:28px 36px;border:1px solid var(--chip-line,rgba(var(--ink-rgb),.25))}
-.hl:first-child b{font-family:var(--font-display);font-size:clamp(48px,8vw,76px);color:var(--accent)}
-.hl:first-child span{font-size:clamp(17px,2.2vw,24px);line-height:1.35;font-weight:600;margin-top:0;color:var(--ink);flex:1 1 280px;max-width:30ch}
-@media (max-width:860px){.hl{flex-basis:140px}}
+.highlights{display:flex;flex-wrap:wrap;gap:14px;margin-top:28px}
+.hl{flex:1 1 200px;background:var(--tile);border:1px solid rgba(var(--ink-rgb),.08);border-radius:12px;padding:22px 24px}
+.hl b{display:block;font-size:34px;font-weight:700;line-height:1.05;letter-spacing:-.5px;font-variant-numeric:tabular-nums}
+.hl span{display:block;font-size:15px;font-weight:500;margin-top:10px;color:var(--muted);line-height:1.45;max-width:30ch}
+/* Le premier chiffre est le message principal : pleine largeur, chiffre et explication groupés à gauche, teinte d'accent douce */
+.hl:first-child{flex:1 1 100%;display:flex;align-items:center;justify-content:flex-start;gap:14px 44px;flex-wrap:wrap;padding:34px 40px;border-color:rgba(var(--glow1),.55);
+  background:linear-gradient(120deg,rgba(var(--glow1),.20),rgba(var(--glow1),.04) 55%,transparent),var(--tile)}
+.hl:first-child b{font-family:var(--font-display);font-size:clamp(52px,8vw,84px);line-height:1;letter-spacing:0;color:var(--accent)}
+.hl:first-child span{font-size:clamp(18px,2.2vw,26px);line-height:1.3;font-weight:600;margin-top:0;color:var(--ink);flex:0 1 26ch;max-width:26ch}
+@media (max-width:860px){.hl{flex-basis:140px;padding:18px 18px}.hl:first-child{padding:26px 22px}}
+.hl span{text-wrap:balance}
+.hl:first-child span{flex-basis:30ch;max-width:30ch}
+/* Effet néon sur le chiffre principal : allumage qui clignote une fois, puis une respiration lente de la lueur */
+.hl:first-child b{text-shadow:0 0 6px rgba(var(--glow2),.55),0 0 18px rgba(var(--glow1),.6),0 0 42px rgba(var(--glow1),.4)}
+@media (prefers-reduced-motion:no-preference){
+  .hl:first-child b{animation:neonOn 1.3s steps(1,end) 1 both,neonBreath 3.6s ease-in-out 1.3s infinite}
+}
+@keyframes neonOn{
+  0%,14%{opacity:.25;text-shadow:none}
+  16%,30%{opacity:1;text-shadow:0 0 6px rgba(var(--glow2),.55),0 0 18px rgba(var(--glow1),.6),0 0 42px rgba(var(--glow1),.4)}
+  32%,38%{opacity:.3;text-shadow:none}
+  40%,58%{opacity:1;text-shadow:0 0 6px rgba(var(--glow2),.55),0 0 18px rgba(var(--glow1),.6),0 0 42px rgba(var(--glow1),.4)}
+  60%,64%{opacity:.5;text-shadow:0 0 3px rgba(var(--glow1),.4)}
+  66%,100%{opacity:1;text-shadow:0 0 6px rgba(var(--glow2),.55),0 0 18px rgba(var(--glow1),.6),0 0 42px rgba(var(--glow1),.4)}}
+@keyframes neonBreath{
+  0%,100%{text-shadow:0 0 5px rgba(var(--glow2),.45),0 0 14px rgba(var(--glow1),.45),0 0 30px rgba(var(--glow1),.28)}
+  50%{text-shadow:0 0 8px rgba(var(--glow2),.8),0 0 24px rgba(var(--glow1),.85),0 0 60px rgba(var(--glow1),.6),0 0 90px rgba(var(--glow2),.25)}}
 
 /* À propos */
 .about{max-width:64ch;margin:0 0 22px}
