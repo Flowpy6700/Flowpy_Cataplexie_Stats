@@ -367,7 +367,7 @@ function renderDetail() {
   // Dernières publications : vignettes défilantes avec vues, j'aime, commentaires (YouTube : vidéos et Shorts séparés)
   const card = (x) => {
     const pill = (icn, v) => (v == null ? "" : `<span class="pill-stat">${ui(icn)}${num(v)}</span>`);
-    const tt = /tiktok.com/.test(x.url || "") && /^d+$/.test(String(x.id || "")) ? x.id : null;
+    const tt = String(x.url || "").includes("tiktok.com") && /^[0-9]+$/.test(String(x.id || "")) ? x.id : null;
     const yt = x.short ? (String(x.url).match(/\/shorts\/([\w-]{11})/) || [])[1] : null;
     return `<a class="post${x.vertical ? " tall" : x.photo ? " photo" : ""}"${yt ? ` data-yt="${yt}"` : ""}${x.video ? ` data-vid="${esc(x.video)}"` : ""}${tt ? ` data-tt="${esc(tt)}"` : ""} href="${esc(x.url)}" target="_blank" rel="noopener" title="${esc(x.title)}" style="background-image:${[x.thumb, x.thumb2].filter(Boolean).map((u) => `url('${esc(encodeURI(u).replace(/'/g, "%27"))}')`).join(",")}">
       ${x.reel ? '<span class="tag-reel">Reel</span>' : ""}${x.photo ? "" : `<span class="play">${ui("play")}</span>`}
