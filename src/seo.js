@@ -65,9 +65,9 @@ export function seoHead(profile, lang, base, bg = "#FEC7D7") {
     `<meta name="twitter:description" content="${esc(description)}">`,
     `<meta name="twitter:image" content="${esc(image)}">`,
     `<meta name="twitter:image:alt" content="${esc(imageAlt)}">`,
-    `<link rel="icon" href="/favicon.svg?v=3" type="image/svg+xml">`,
-    `<link rel="icon" href="/favicon.png?v=3" type="image/png" sizes="180x180">`,
-    `<link rel="apple-touch-icon" href="/favicon.png?v=3">`,
+    `<link rel="icon" href="/favicon-32.png?v=5" type="image/png" sizes="32x32">`,
+    `<link rel="icon" href="/favicon.png?v=5" type="image/png" sizes="180x180">`,
+    `<link rel="apple-touch-icon" href="/favicon.png?v=5">`,
     // « < » échappé dans le JSON pour qu'aucune valeur ne puisse refermer la balise script
     `<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, "\\u003c")}</script>`,
   ];
