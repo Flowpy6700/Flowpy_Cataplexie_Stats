@@ -12,14 +12,23 @@
       if (!AC) return false;
       ctx = new AC();
       master = ctx.createGain();
-      master.gain.value = 0.55; // volume général : volontairement bas
-      master.connect(ctx.destination);
+      master.gain.value = 1.4; // volume général
+      const limiter = ctx.createDynamicsCompressor(); // évite la saturation quand plusieurs sons se superposent
+      limiter.threshold.value = -12;
+      limiter.knee.value = 8;
+      limiter.ratio.value = 12;
+      master.connect(limiter).connect(ctx.destination);
     }
     if (ctx.state === "suspended") ctx.resume();
     return true;
   };
 
-  const on = () => enabled && ctx && ctx.state === "running";
+  const on = () => {
+    if (!enabled || !ctx) return false;
+    if (ctx.state === "suspended") ctx.resume(); // le son part dès que le navigateur a réveillé l'audio
+    return ctx.state !== "closed";
+  };
+  const LOUD = 2; // gain commun à tous les sons
 
   /* Un petit son = oscillateur + enveloppe */
   function tone({ freq = 800, to = null, dur = 0.06, vol = 0.06, type = "sine", at = 0 }) {
@@ -30,7 +39,7 @@
     o.frequency.setValueAtTime(freq, t);
     if (to) o.frequency.exponentialRampToValueAtTime(to, t + dur);
     g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(vol, t + 0.008);
+    g.gain.exponentialRampToValueAtTime(vol * LOUD, t + 0.008);
     g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     o.connect(g).connect(master);
     o.start(t);
@@ -53,7 +62,7 @@
     f.frequency.exponentialRampToValueAtTime(to, t + dur);
     const g = ctx.createGain();
     g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(vol, t + dur * 0.35);
+    g.gain.exponentialRampToValueAtTime(vol * LOUD, t + dur * 0.35);
     g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     src.connect(f).connect(g).connect(master);
     src.start(t);
@@ -91,7 +100,7 @@
     const type = e.detail?.type;
     if (type === "count") {
       const n = performance.now();
-      if (n - lastCount < 2000) return;
+      if (n - lastCount < 1200) return;
       lastCount = n;
       SFX.count();
     } else if (type === "draw") SFX.draw();
