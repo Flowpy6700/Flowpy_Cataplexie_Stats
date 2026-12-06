@@ -95,7 +95,7 @@ button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
 .socials{display:flex;flex-wrap:wrap;gap:0 22px;font-size:15px;font-weight:600}
 /* Réseaux sur 2 lignes, rangés par colonnes : Discord / Site, Twitch / YouTube, TikTok / Instagram, X / Threads */
 @media (min-width:560px){.socials{display:grid;grid-auto-flow:column;grid-template-rows:repeat(2,auto);justify-content:start}}
-.socials a{display:flex;align-items:center;gap:8px;text-decoration:none;min-height:44px}
+.socials a{display:flex;align-items:center;gap:8px;text-decoration:none;min-height:44px;min-width:44px}
 .socials a:hover{text-decoration:underline}
 .socials .ico{width:18px;height:18px}
 .socials .ico.logo{border-radius:4px}
