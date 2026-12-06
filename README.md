@@ -82,6 +82,12 @@ Tu peux aussi y brancher ton propre nom de domaine.
 6. Reviens sur `/admin` → **Connecter TikTok**, **Connecter Instagram**, **Connecter YouTube (abonnés exacts)**, **Connecter Twitch (courbe des followers)**.
 7. **Faire un relevé maintenant** : chaque plateforme doit afficher « OK ».
 
+## Aperçu de lien et référencement
+
+Quand le lien du site est collé sur Discord, X, WhatsApp, LinkedIn ou dans un mail, une carte s'affiche avec une image, le titre et une description. Les robots qui fabriquent ces cartes n'exécutent pas le JavaScript : le serveur insère donc les balises directement dans la page d'accueil (`src/seo.js`, appelé par `src/server.js`). Elles viennent du profil (nom, bio, liens, lieu, tags) et suivent la langue demandée (`?lang=en` pour l'anglais) : titre, description (les deux premières phrases de la bio), adresse canonique, versions FR/EN (`hreflang`), balises Open Graph et Twitter, et des données structurées (JSON-LD, type Person) avec les réseaux sociaux. Le serveur sert aussi `/robots.txt` (les zones `/admin`, `/auth` et `/api` sont exclues), `/sitemap.xml` et une icône d'onglet (`/favicon.svg`). L'adresse utilisée est `PUBLIC_URL` si elle est définie, sinon celle de Railway.
+
+L'image de l'aperçu est `public/og.png` (1200 × 630). Elle ne contient aucun chiffre, pour ne jamais vieillir. Pour la refaire, dessine la carte en HTML et capture-la avec Edge : `msedge --headless=new --window-size=1200,630 --screenshot=og.png page.html`. Les réseaux gardent une carte en mémoire : après un changement, force leur mise à jour avec l'outil de débogage du réseau (par exemple le « Sharing Debugger » de Facebook, ou la « Card Validator » de X).
+
 ## À faire : historique TikTok (en attente de l'archive)
 
 La courbe des abonnés TikTok est plate : l'API TikTok ne donne aucun historique, le site ne la remplit que depuis ses propres relevés (début le 5 décembre 2026). TikTok Studio garde pourtant un an de données (environ 408 abonnés le 5 décembre 2025, 424 le 6 décembre 2026).

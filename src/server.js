@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 import { now, kvGet, kvSet, ensureSchema, insertMessage, listMessages, deleteMessage } from "./db.js";
 import { PLATFORMS, collectAll, twitchLive, tiktokTokenRequest, instagramExchange, googleTokenRequest, twitchUserTokenRequest } from "./platforms.js";
 import { getStats } from "./stats.js";
+import { seoHead, robotsTxt, sitemapXml, faviconSvg } from "./seo.js";
 
 // Identifiants publics par défaut (une variable Railway du même nom les remplace)
 const env = {
@@ -332,11 +333,18 @@ document.getElementById("add").addEventListener("click", () => {
 </script>`);
 }
 
-async function serveStatic(req, res, pathname) {
+async function serveStatic(req, res, pathname, lang) {
   const rel = normalize(decodeURIComponent(pathname === "/" ? "/index.html" : pathname)).replace(/^([/\\])+/, "");
   if (rel.startsWith("..")) return send(res, 404, "Introuvable", "text/plain; charset=utf-8");
   try {
     const file = await readFile(join(PUBLIC_DIR, rel));
+    // Page d'accueil : on y insère les balises d'aperçu de lien et de référencement (les robots n'exécutent pas le JavaScript)
+    if (rel === "index.html") {
+      const l = lang === "en" ? "en" : "fr";
+      const head = seoHead(await getProfile(), l, origin(req));
+      const html = file.toString("utf8").replace("<title>Media Kit</title>", () => head).replace('<html lang="fr">', `<html lang="${l}">`);
+      return send(res, 200, html, TYPES[".html"], "no-cache");
+    }
     const ext = extname(rel).toLowerCase();
     const type = TYPES[ext] || "application/octet-stream";
     // Page, scripts et styles : le navigateur revérifie à chaque visite (réponse 304 si rien n'a changé),
@@ -357,6 +365,9 @@ async function handle(req, res) {
   const path = url.pathname;
 
   if (path === "/health") return send(res, 200, "ok", "text/plain");
+  if (path === "/robots.txt") return send(res, 200, robotsTxt(base), "text/plain; charset=utf-8", "public, max-age=3600");
+  if (path === "/sitemap.xml") return send(res, 200, sitemapXml(base), "application/xml; charset=utf-8", "public, max-age=3600");
+  if (path === "/favicon.svg") return send(res, 200, faviconSvg, "image/svg+xml", "public, max-age=86400");
   if (path === "/api/profile") return json(res, await getProfile());
   if (path === "/api/stats") return json(res, await getStats(url.searchParams.get("range")), 60);
   if (path === "/api/contact" && req.method === "POST") return contact(req, res);
@@ -446,7 +457,7 @@ async function handle(req, res) {
     }
   }
 
-  return serveStatic(req, res, path);
+  return serveStatic(req, res, path, url.searchParams.get("lang"));
 }
 
 /* ---------- Démarrage ---------- */
