@@ -72,6 +72,16 @@
     swish() { whoosh({ dur: 0.28, from: 500, to: 2400, vol: 0.05 }); },
     click() { tone({ freq: 620, to: 300, dur: 0.09, vol: 0.07 }); },
     hover() { tone({ freq: 880, dur: 0.035, vol: 0.02 }); },
+    // Connexion à un salon vocal : trois notes douces qui montent, avec un petit écho (sonorité proche de « rejoindre un salon vocal »)
+    discord() {
+      const notes = [587, 740, 988]; // ré, fa# , si
+      notes.forEach((f, i) => {
+        tone({ freq: f, dur: 0.16, vol: 0.075, at: i * 0.085 });
+        tone({ freq: f * 2, dur: 0.12, vol: 0.02, at: i * 0.085 });
+        tone({ freq: f, dur: 0.2, vol: 0.025, at: i * 0.085 + 0.14 }); // écho
+      });
+      tone({ freq: 1976, dur: 0.35, vol: 0.02, at: 0.27 });
+    },
     on() { tone({ freq: 523, dur: 0.12, vol: 0.06 }); tone({ freq: 784, dur: 0.16, vol: 0.06, at: 0.09 }); },
   };
 
@@ -103,7 +113,7 @@
   document.addEventListener("click", (e) => {
     if (!enabled) return;
     const t = e.target.closest?.("[role=tab], #ranges button, .seg button");
-    if (t) return SFX.swish();
+    if (t) return t.dataset?.p === "discord" ? SFX.discord() : SFX.swish();
     if (e.target.closest?.(".pill, .ghost, .socials a, .counts a, .post")) SFX.click();
   });
 
