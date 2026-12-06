@@ -108,7 +108,7 @@ a.brand:hover .logo{transform:scale(1.04)}
 .psync{display:grid;justify-items:end;gap:14px}
 .sync{display:inline-flex;align-items:center;gap:8px;background:var(--tile);border-radius:8px;padding:6px 12px;font-size:13px;font-weight:600;line-height:16px}
 .period{font-size:14px;font-weight:600}
-.banner{display:flex;gap:14px;background:var(--good-bg);border:1px solid var(--good-line);border-radius:8px;padding:16px;margin-top:26px;font-size:14px;line-height:19.6px;color:#000}
+.banner{display:flex;gap:14px;background:var(--good-bg);border:1px solid var(--good-line);border-radius:8px;padding:16px;margin-top:26px;font-size:14px;line-height:19.6px;color:var(--ink)}
 .banner .ico{width:20px;height:20px;color:var(--up);margin-top:2px}
 .banner b{font-weight:600}
 
