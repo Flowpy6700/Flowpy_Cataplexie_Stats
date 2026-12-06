@@ -180,7 +180,7 @@ const themeCard = (t, current, key) => {
     <span class="bt" style="background:var(--accent);color:var(--on-accent)">Me contacter</span>
   </div>
   <div class="inf">
-    <h3>${t.name}${t.base ? ' <em>base</em>' : ''}${isCur ? ' <em class="ok">appliqué sur le site</em>' : ''}</h3>
+    <h3>${t.name}${t.base ? ' <em>base</em>' : ''}${t.fav ? ' <em>favori</em>' : ''}${isCur ? ' <em class="ok">appliqué sur le site</em>' : ''}</h3>
     <p>${t.mood}</p>
     <div class="sws">${sw(t.palette.bg, "Fond")}${sw(t.palette.sf, "Cartes")}${sw(t.palette.ink, "Texte")}${sw(t.palette.a, "Accent")}${sw(t.palette.b, "Accent 2")}</div>
     <div class="acts">
@@ -201,7 +201,7 @@ h1{font-size:26px;margin:0 0 4px}.sub{color:#555;margin:0 0 20px;max-width:760px
 .top{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:16px 0 24px}
 .b{display:inline-block;border:1.5px solid #16142A;background:#fff;color:#16142A;border-radius:8px;padding:8px 14px;font:600 14px system-ui;text-decoration:none;cursor:pointer}
 .b.ap{background:#16142A;color:#fff}.b:disabled{opacity:.5;cursor:default}.cmp{display:inline-flex;gap:6px;align-items:center}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:18px}
+.gh{font-size:20px;margin:28px 0 12px}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:18px}
 .tc{background:#fff;border:2px solid #DCDCE6;border-radius:14px;overflow:hidden;display:flex;flex-direction:column}.tc.cur{border-color:#16142A}
 .mock{padding:16px}.av{width:40px;height:40px;border-radius:50%;border:3px solid;display:grid;place-items:center;font-size:14px}
 .ch{border:1.5px solid;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:600}
@@ -231,7 +231,9 @@ iframe{width:100%;border:2px solid #16142A;border-radius:12px;background:#fff;he
 <p class="sub">Teste chaque palette sur le vrai site (« Aperçu »), coche deux thèmes pour les voir côte à côte, puis applique celui que tu choisis. Le thème « Actuel » est le rose d'origine : tu peux toujours y revenir. Un aperçu ne change rien pour les visiteurs.</p>
 ${applied ? `<p><b>Thème appliqué.</b> Le site l'affiche maintenant à tous les visiteurs.</p>` : ""}
 <div class="top"><button class="b ap" type="button" id="go" disabled>Comparer les 2 thèmes cochés</button><span id="hint" style="color:#555;font-size:14px">Coche 2 thèmes avec « Comparer ».</span></div>
-<div class="grid">${THEMES.map((t) => themeCard(t, current, key)).join("")}</div></main>${fonts}
+<h2 class="gh">Thème d'origine</h2><div class="grid">${THEMES.filter((t) => t.base).map((t) => themeCard(t, current, key)).join("")}</div>
+<h2 class="gh">Mes favoris</h2><div class="grid">${THEMES.filter((t) => t.fav).map((t) => themeCard(t, current, key)).join("")}</div>
+<h2 class="gh">Les autres propositions</h2><div class="grid">${THEMES.filter((t) => !t.base && !t.fav).map((t) => themeCard(t, current, key)).join("")}</div></main>${fonts}
 <script>
 const boxes=[...document.querySelectorAll('.cmp input')],go=document.getElementById('go'),hint=document.getElementById('hint');
 const upd=()=>{const on=boxes.filter(b=>b.checked);boxes.forEach(b=>{b.disabled=!b.checked&&on.length>=2});go.disabled=on.length!==2;hint.textContent=on.length===2?'Prêt à comparer.':'Coche 2 thèmes avec « Comparer » ('+on.length+'/2).'};

@@ -62,11 +62,14 @@ function build(p) {
   };
 }
 
+// Les thèmes préférés de Flowpy : ils passent en tête de liste, les autres restent disponibles
+const FAVORITES = ["neon-electrique", "minuit-sobre", "crepuscule"];
+
 export const THEMES = PALETTES.map((p) => ({
-  id: p.id, name: p.name, base: !!p.base, blue: !!p.blue, mood: p.mood, ideal: p.ideal, font: p.f,
+  id: p.id, name: p.name, base: !!p.base, blue: !!p.blue, fav: FAVORITES.includes(p.id), mood: p.mood, ideal: p.ideal, font: p.f,
   palette: { bg: p.bg, sf: p.sf, ink: p.ink, a: p.a, b: p.b },
   vars: build(p),
-}));
+})).sort((a, b) => (b.base - a.base) || (b.fav - a.fav)); // d'abord le thème d'origine, puis les favoris, puis les autres (ordre d'origine conservé)
 
 export const themeById = (id) => THEMES.find((t) => t.id === id) || null;
 
