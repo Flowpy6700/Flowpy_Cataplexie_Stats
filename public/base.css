@@ -74,14 +74,14 @@ button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
 @media (max-width:860px){.hl{flex-basis:140px;padding:18px 18px}.hl:first-child{padding:26px 22px}}
 .hl span{text-wrap:balance}
 .hl:first-child span{flex-basis:30ch;max-width:30ch}
-/* Effet néon bleu : remplissage bleu foncé, contour dans le bleu franc de la photo de profil, légère lueur bleue qui respire */
-.hl:first-child b{color:#13307a;-webkit-text-stroke:4px var(--accent);paint-order:stroke fill;text-shadow:0 0 8px rgba(var(--glow1),.4)}
+/* Effet néon bleu : chiffre dans le bleu d'accent (celui du cercle de la photo de profil), contour fin plus clair et légère lueur bleue qui respire */
+.hl:first-child b{color:var(--accent);-webkit-text-stroke:1.5px rgba(150,190,255,.7);paint-order:stroke fill;text-shadow:0 0 8px rgba(var(--glow1),.4)}
 @media (prefers-reduced-motion:no-preference){
   .hl:first-child b{animation:neonBreath 4.5s ease-in-out infinite}
 }
 @keyframes neonBreath{
-  0%,100%{-webkit-text-stroke-color:rgba(var(--glow1),.85);text-shadow:0 0 5px rgba(var(--glow1),.25)}
-  50%{-webkit-text-stroke-color:rgba(var(--glow1),1);text-shadow:0 0 11px rgba(var(--glow1),.5)}}
+  0%,100%{-webkit-text-stroke-color:rgba(150,190,255,.45);text-shadow:0 0 5px rgba(var(--glow1),.25)}
+  50%{-webkit-text-stroke-color:rgba(150,190,255,.9);text-shadow:0 0 11px rgba(var(--glow1),.5)}}
 
 /* À propos */
 .about{max-width:64ch;margin:0 0 22px}
