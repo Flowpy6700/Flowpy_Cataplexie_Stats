@@ -90,7 +90,7 @@ Les couleurs du site sont des variables CSS (`--bg`, `--tile`, `--ink`, `--accen
 - **Page `/admin/themes?key=TON_ADMIN_KEY`** (bouton « Thèmes de couleurs » dans l'admin) : toutes les palettes avec une miniature, un bouton **Aperçu** (ouvre le vrai site avec ce thème), une case **Comparer** (coches-en deux : le vrai site s'affiche côte à côte, avec un bouton pour voir en taille téléphone) et **Appliquer sur le site** (le thème choisi est gardé en base, clé `theme_id`, et s'affiche pour tous les visiteurs).
 - **`/?theme=cine-chaud`** montre un thème sans rien changer pour les visiteurs, avec une petite barre ◀ ▶ pour passer d'un thème à l'autre (Alt + flèches au clavier) et « Quitter ». Les identifiants sont dans `src/themes.js`.
 - Le serveur insère le thème dans la page avant l'affichage (pas de clignotement) et la couleur de la barre du navigateur suit le fond. Pour ajouter un thème : ajoute une ligne dans `PALETTES` (`src/themes.js`). La police des titres est chargée depuis Google Fonts.
-- L'image d'aperçu de lien (`public/og.png`) et l'icône d'onglet (`/favicon.svg`, dans `src/seo.js`) sont aux couleurs de Néon électrique : à refaire si tu changes de thème par défaut.
+- L'image d'aperçu de lien (`public/og.png`) et l'icône d'onglet (`/favicon.svg` dans `src/seo.js`, et `public/favicon.png` pour Safari et l'écran d'accueil) sont aux couleurs de Néon électrique : à refaire si tu changes de thème par défaut.
 
 ## Aperçu de lien et référencement
 
