@@ -80,4 +80,4 @@ export const sitemapXml = (base) =>
   `  <url>\n    <loc>${base}/</loc>\n    <xhtml:link rel="alternate" hreflang="fr" href="${base}/"/>\n    <xhtml:link rel="alternate" hreflang="en" href="${base}/?lang=en"/>\n    <changefreq>daily</changefreq>\n  </url>\n</urlset>\n`;
 
 export const faviconSvg =
-  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="16" fill="#F582AE"/><text x="32" y="43" text-anchor="middle" font-family="Poppins,Arial,sans-serif" font-weight="800" font-size="28" fill="#0E172C">FC</text></svg>`;
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="16" fill="#3D7BFF"/><text x="32" y="43" text-anchor="middle" font-family="Poppins,Arial,sans-serif" font-weight="800" font-size="26" fill="#FFFFFF">FC</text></svg>`;

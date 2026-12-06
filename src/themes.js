@@ -2,9 +2,9 @@
    Chaque thème est une palette (fond, cartes, texte, deux accents, police des titres) dont on déduit toutes les
    variables CSS du site. Le thème « actuel » reproduit exactement les couleurs d'origine (rose pastel).
    Le thème affiché vient, dans l'ordre : de ?theme=… dans l'adresse (pour tester), du thème appliqué depuis
-   /admin/themes, puis du thème « actuel ». */
+   /admin/themes, puis du thème par défaut ci-dessous. */
 
-export const DEFAULT_THEME = "actuel";
+export const DEFAULT_THEME = "neon-electrique"; // thème choisi par Flowpy (le rose d'origine reste disponible : id « actuel »)
 
 // Palettes : bg = fond, sf = cartes, ink = texte, a = accent, b = second accent, f = police des titres
 const PALETTES = [

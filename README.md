@@ -84,13 +84,13 @@ Tu peux aussi y brancher ton propre nom de domaine.
 
 ## Thèmes de couleurs (tester, comparer, appliquer)
 
-Les couleurs du site sont des variables CSS (`--bg`, `--tile`, `--ink`, `--accent`, `--accent2`…, définies par défaut dans `public/base.css`). Les thèmes sont dans `src/themes.js` : une palette par thème (fond, cartes, texte, deux accents, police des titres), dont le code déduit toutes les variables. Le thème **« Actuel · rose pastel »** reproduit exactement les couleurs d'origine : il reste toujours disponible pour revenir en arrière. Les vingt autres viennent de la charte graphique : dix tirées de l'analyse de tes miniatures, dix « pistes bleues » qui mettent le bleu en vedette ; le site de la charte est dans `Docs/charte-graphique/index.html` (hors dépôt).
+Les couleurs du site sont des variables CSS (`--bg`, `--tile`, `--ink`, `--accent`, `--accent2`…, définies par défaut dans `public/base.css`). Les thèmes sont dans `src/themes.js` : une palette par thème (fond, cartes, texte, deux accents, police des titres), dont le code déduit toutes les variables. Le thème par défaut est **« Néon électrique »** (choisi par Flowpy parmi les favoris). Le thème **« Actuel · rose pastel »** reproduit exactement les couleurs d'origine : il reste toujours disponible pour revenir en arrière (`/?theme=actuel`, ou « Appliquer sur le site » dans l'admin, qui garde le choix en base et passe devant le thème par défaut). Les vingt autres viennent de la charte graphique : dix tirées de l'analyse de tes miniatures, dix « pistes bleues » qui mettent le bleu en vedette ; le site de la charte est dans `Docs/charte-graphique/index.html` (hors dépôt).
 
 - Les **trois favoris** de Flowpy (Néon électrique, Minuit sobre, Crépuscule) sont en tête de la liste, sous le thème d'origine ; les autres propositions restent disponibles en dessous (liste `FAVORITES` dans `src/themes.js`).
 - **Page `/admin/themes?key=TON_ADMIN_KEY`** (bouton « Thèmes de couleurs » dans l'admin) : toutes les palettes avec une miniature, un bouton **Aperçu** (ouvre le vrai site avec ce thème), une case **Comparer** (coches-en deux : le vrai site s'affiche côte à côte, avec un bouton pour voir en taille téléphone) et **Appliquer sur le site** (le thème choisi est gardé en base, clé `theme_id`, et s'affiche pour tous les visiteurs).
 - **`/?theme=cine-chaud`** montre un thème sans rien changer pour les visiteurs, avec une petite barre ◀ ▶ pour passer d'un thème à l'autre (Alt + flèches au clavier) et « Quitter ». Les identifiants sont dans `src/themes.js`.
 - Le serveur insère le thème dans la page avant l'affichage (pas de clignotement) et la couleur de la barre du navigateur suit le fond. Pour ajouter un thème : ajoute une ligne dans `PALETTES` (`src/themes.js`). La police des titres est chargée depuis Google Fonts.
-- L'image d'aperçu de lien (`public/og.png`) garde le rose d'origine : à refaire si tu changes de thème.
+- L'image d'aperçu de lien (`public/og.png`) et l'icône d'onglet (`/favicon.svg`, dans `src/seo.js`) sont aux couleurs de Néon électrique : à refaire si tu changes de thème par défaut.
 
 ## Aperçu de lien et référencement
 
