@@ -65,9 +65,9 @@ export function seoHead(profile, lang, base, bg = "#FEC7D7") {
     `<meta name="twitter:description" content="${esc(description)}">`,
     `<meta name="twitter:image" content="${esc(image)}">`,
     `<meta name="twitter:image:alt" content="${esc(imageAlt)}">`,
-    `<link rel="icon" href="/favicon.svg?v=2" type="image/svg+xml">`,
-    `<link rel="icon" href="/favicon.png?v=2" type="image/png" sizes="180x180">`,
-    `<link rel="apple-touch-icon" href="/favicon.png?v=2">`,
+    `<link rel="icon" href="/favicon.svg?v=3" type="image/svg+xml">`,
+    `<link rel="icon" href="/favicon.png?v=3" type="image/png" sizes="180x180">`,
+    `<link rel="apple-touch-icon" href="/favicon.png?v=3">`,
     // « < » échappé dans le JSON pour qu'aucune valeur ne puisse refermer la balise script
     `<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, "\\u003c")}</script>`,
   ];
@@ -81,6 +81,7 @@ export const sitemapXml = (base) =>
   `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n` +
   `  <url>\n    <loc>${base}/</loc>\n    <xhtml:link rel="alternate" hreflang="fr" href="${base}/"/>\n    <xhtml:link rel="alternate" hreflang="en" href="${base}/?lang=en"/>\n    <changefreq>daily</changefreq>\n  </url>\n</urlset>\n`;
 
-// Icône d'onglet aux couleurs du thème Néon électrique : lettres dessinées en tracés (une police web ne se charge pas dans une icône)
+// Icône d'onglet : grandes lettres pleines blanches sur bleu électrique (lisibles même à 16 px). Les lettres sont des rectangles,
+// car une police web ne se charge pas dans une icône.
 export const faviconSvg =
-  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect x="4" y="4" width="56" height="56" rx="14" fill="#121A33" stroke="#3D7BFF" stroke-width="3.5"/><path d="M15 43V21h14M15 32h11" fill="none" stroke="#EAF1FF" stroke-width="5" stroke-linecap="square"/><path d="M50 21H39v22h11" fill="none" stroke="#EAF1FF" stroke-width="5" stroke-linecap="square"/><path d="M20 50h24" stroke="#6FE7FF" stroke-width="3" stroke-linecap="round"/></svg>`;
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#3D7BFF"/><path fill="#fff" d="M8 10h9v44H8zM8 10h22v10H8zM8 26h17v9H8zM36 10h9v44h-9zM36 10h20v10H36zM36 44h20v10H36z"/></svg>`;
