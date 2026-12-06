@@ -30,9 +30,11 @@
   // Le nombre est le premier morceau de texte de l'élément (une tuile « Résumé » a aussi un petit « +0,6 % » à côté)
   const numberNode = (el) => [...el.childNodes].find((n) => n.nodeType === 3 && /\d/.test(n.textContent));
 
+  const running = new WeakSet();
   function countUp(el) {
     const node = numberNode(el);
-    if (!node) return;
+    if (!node || running.has(el)) return;
+    running.add(el);
     const original = node.textContent;
     const p = parse(original);
     if (!p || p.value === 0) return;
@@ -43,9 +45,30 @@
       const eased = 1 - Math.pow(1 - t, 4); // ralentit à l'arrivée
       node.textContent = t < 1 ? p.format(p.value * eased) : original;
       if (t < 1) requestAnimationFrame(tick);
+      else running.delete(el);
     };
     requestAnimationFrame(tick);
   }
+
+  // Quand le visiteur active le son, on rejoue l'intro pour qu'il en entende les sons :
+  // entrée du bandeau, chiffres visibles qui remontent, courbe visible qui se redessine.
+  const inView = (el) => { const r = el.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight; };
+  document.addEventListener("fx-replay", () => {
+    document.querySelectorAll(".langbar, .avatar, .hero h1, .loc, .chip, .collab").forEach((el) => {
+      el.style.animation = "none";
+      void el.offsetWidth;
+      el.style.animation = "";
+    });
+    document.querySelectorAll("#total, .hl b, .big").forEach((el) => { if (inView(el)) countUp(el); });
+    const canvas = document.getElementById("chart");
+    const chart = canvas && window.Chart && Chart.getChart(canvas);
+    if (chart && chart.$fx && inView(canvas)) {
+      chart.$fx.start = performance.now();
+      chart.$fx.done = false;
+      document.dispatchEvent(new CustomEvent("fx", { detail: { type: "draw" } }));
+      chart.draw();
+    }
+  });
 
   const seen = new WeakSet();
   const io = new IntersectionObserver((entries) => entries.forEach((e) => {

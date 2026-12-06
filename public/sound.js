@@ -148,9 +148,25 @@
     enabled = !enabled;
     localStorage.setItem(KEY, enabled ? "1" : "0");
     paint();
-    if (enabled && ensure()) setTimeout(SFX.on, 30);
+    tip.hidden = true;
+    if (enabled && ensure()) {
+      setTimeout(SFX.on, 30);
+      setTimeout(() => document.dispatchEvent(new Event("fx-replay")), 350); // l'intro se rejoue, avec les sons
+    }
   });
   bar.prepend(btn);
+
+  // Première visite : une bulle discrète invite à activer le son (les navigateurs interdisent de le lancer tout seul)
+  const tip = document.createElement("span");
+  tip.id = "sndTip";
+  tip.textContent = isEN ? "Turn on sound for the full experience" : "Active le son pour l'immersion";
+  tip.hidden = true;
+  bar.prepend(tip);
+  if (localStorage.getItem(KEY) === null) {
+    btn.classList.add("hint");
+    setTimeout(() => { if (!enabled) tip.hidden = false; }, 1400);
+    setTimeout(() => { tip.hidden = true; btn.classList.remove("hint"); }, 11000);
+  }
 
   // Choix mémorisé : le navigateur n'autorise le son qu'après un premier geste du visiteur
   if (enabled) {
