@@ -67,9 +67,9 @@ button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
 .hl b{display:block;font-size:30px;font-weight:700;line-height:1.1;letter-spacing:-.42px;font-variant-numeric:tabular-nums}
 .hl span{display:block;font-size:15px;font-weight:500;margin-top:8px;color:var(--muted);line-height:1.4}
 /* Le premier chiffre est le message principal : pleine largeur, très grand, avec son explication à côté */
-.hl:first-child{flex:1 1 100%;display:flex;align-items:baseline;gap:12px 28px;flex-wrap:wrap;padding:28px 28px;border:1px solid var(--chip-line,rgba(var(--ink-rgb),.25))}
+.hl:first-child{flex:1 1 100%;display:flex;align-items:center;justify-content:space-between;gap:12px 40px;flex-wrap:wrap;padding:28px 36px;border:1px solid var(--chip-line,rgba(var(--ink-rgb),.25))}
 .hl:first-child b{font-family:var(--font-display);font-size:clamp(48px,8vw,76px);color:var(--accent)}
-.hl:first-child span{font-size:clamp(16px,2vw,20px);margin-top:0;color:var(--ink);max-width:34ch}
+.hl:first-child span{font-size:clamp(17px,2.2vw,24px);line-height:1.35;font-weight:600;margin-top:0;color:var(--ink);flex:1 1 280px;max-width:30ch}
 @media (max-width:860px){.hl{flex-basis:140px}}
 
 /* À propos */
