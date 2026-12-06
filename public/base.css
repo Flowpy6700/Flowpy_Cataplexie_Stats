@@ -75,7 +75,7 @@ button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
 .hl span{text-wrap:balance}
 .hl:first-child span{flex-basis:30ch;max-width:30ch}
 /* Effet néon bleu : contour net (2 px) dans le bleu du thème, avec une légère lueur bleue qui varie doucement */
-.hl:first-child b{-webkit-text-stroke:2px rgba(var(--glow1),.9);paint-order:stroke fill;color:#1f4fc4;text-shadow:0 0 7px rgba(var(--glow1),.4)}
+.hl:first-child b{-webkit-text-stroke:2px rgba(var(--glow1),.9);paint-order:stroke fill;color:#13307a;text-shadow:0 0 7px rgba(var(--glow1),.4)}
 @media (prefers-reduced-motion:no-preference){
   .hl:first-child b{animation:neonBreath 4.5s ease-in-out infinite}
 }
