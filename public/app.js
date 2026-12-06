@@ -373,6 +373,7 @@ function renderDetail() {
       ${x.reel ? '<span class="tag-reel">Reel</span>' : ""}${x.photo ? "" : `<span class="play">${ui("play")}</span>`}
       <span class="stats">${pill("eye", x.views)}${pill("heart", x.likes)}${pill("chat", x.comments)}</span></a>`;
   };
+  const CHEV = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   // Une ligne = un titre + (si un classement existe) un sélecteur « Récentes / Top »
   const row = (id, title, list, topTitle, topList) => {
     if (!list.length && !topList?.length) return "";
@@ -381,7 +382,7 @@ function renderDetail() {
       ? `<div class="seg" role="group" aria-label="${esc(title)}">${[["0", L("Récentes", "Recent")], ["1", "Top"]].map(([v, l]) =>
           `<button type="button" data-row="${id}" data-top="${v}" aria-pressed="${String(!!showTop === (v === "1"))}">${l}</button>`).join("")}</div>`
       : "";
-    return `<div class="charthead"><h3>${showTop ? topTitle : title}</h3>${seg}</div><div class="posts">${(showTop ? topList : list).map(card).join("")}</div>`;
+    return `<div class="charthead"><h3>${showTop ? topTitle : title}</h3>${seg}</div><div class="rail"><button type="button" class="arrow prev" aria-label="${L("Précédents", "Previous")}" hidden>${CHEV}</button><div class="posts">${(showTop ? topList : list).map(card).join("")}</div><button type="button" class="arrow next" aria-label="${L("Suivants", "Next")}" hidden>${CHEV}</button></div>`;
   };
   const top = d.top || {};
   $("pPosts").innerHTML = state.sel === "instagram"
@@ -395,6 +396,21 @@ function renderDetail() {
     : state.sel === "twitch"
     ? row("p", L("Derniers lives", "Latest streams"), posts)
     : row("p", L("Dernières publications", "Latest posts"), posts);
+  // Flèches de part et d'autre de chaque ligne : elles font défiler les publications (cachées quand il n'y a plus rien à voir)
+  $("pPosts").querySelectorAll(".rail").forEach((rail) => {
+    const strip = rail.querySelector(".posts"), prev = rail.querySelector(".prev"), next = rail.querySelector(".next");
+    const update = () => {
+      prev.hidden = strip.scrollLeft < 8;
+      next.hidden = strip.scrollLeft + strip.clientWidth > strip.scrollWidth - 8;
+    };
+    const go = (dir) => strip.scrollBy({ left: dir * Math.max(200, strip.clientWidth * 0.85), behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    prev.addEventListener("click", () => go(-1));
+    next.addEventListener("click", () => go(1));
+    strip.addEventListener("scroll", update, { passive: true });
+    new ResizeObserver(update).observe(strip);
+    strip.querySelectorAll("img").forEach((i) => i.addEventListener("load", update));
+    update();
+  });
   // Shorts YouTube : au survol, la vidéo se lance en boucle, comme sur YouTube. Avec le son si le visiteur l'a activé
   // (bouton haut-parleur), sinon muette. Seulement avec une souris.
   const PREVIEW_VOLUME = 20; // sur 100
