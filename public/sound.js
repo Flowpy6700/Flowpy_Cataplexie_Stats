@@ -12,11 +12,11 @@
       if (!AC) return false;
       ctx = new AC();
       master = ctx.createGain();
-      master.gain.value = 1.4; // volume général
+      master.gain.value = 0.8; // volume général : bruitages d'interface autour de -18 dBFS en crête (repère courant pour le web)
       const limiter = ctx.createDynamicsCompressor(); // évite la saturation quand plusieurs sons se superposent
-      limiter.threshold.value = -12;
+      limiter.threshold.value = -14; // plafond : rien ne dépasse environ -12 dBFS, même si plusieurs sons se superposent
       limiter.knee.value = 8;
-      limiter.ratio.value = 12;
+      limiter.ratio.value = 20;
       master.connect(limiter).connect(ctx.destination);
     }
     if (ctx.state === "suspended") ctx.resume();
