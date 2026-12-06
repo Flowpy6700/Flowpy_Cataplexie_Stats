@@ -593,7 +593,7 @@ function renderChart() {
   }
   if (empty || !window.Chart) return;
 
-  const color = css("--accent"), ink = css("--muted"), grid = "rgba(21,21,46,.08)";
+  const color = css("--accent"), ink = css("--muted"), grid = css("--grid") || "rgba(21,21,46,.08)";
   const span = series.at(-1)[0] - series[0][0];
   const fmtDate = (t) => new Date(t).toLocaleDateString(LOCALE, span < 2 * 86400 ? { hour: "2-digit", minute: "2-digit" } : { day: "numeric", month: "short" });
   const data = series.map(([t, v]) => ({ x: t * 1000, y: v }));

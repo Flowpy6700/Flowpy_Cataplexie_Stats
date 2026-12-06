@@ -7,6 +7,7 @@ import { now, kvGet, kvSet, ensureSchema, insertMessage, listMessages, deleteMes
 import { PLATFORMS, collectAll, twitchLive, tiktokTokenRequest, instagramExchange, googleTokenRequest, twitchUserTokenRequest } from "./platforms.js";
 import { getStats } from "./stats.js";
 import { seoHead, robotsTxt, sitemapXml, faviconSvg } from "./seo.js";
+import { THEMES, themeById, themeHead, DEFAULT_THEME } from "./themes.js";
 
 // Identifiants publics par défaut (une variable Railway du même nom les remplace)
 const env = {
@@ -81,6 +82,7 @@ async function adminPage(res, url, base) {
 <p>Adresses de retour (redirect URI) à déclarer dans les apps TikTok, Instagram et Google :<br>
 <code>${esc(base)}/auth/tiktok/callback</code><br><code>${esc(base)}/auth/instagram/callback</code><br><code>${esc(base)}/auth/youtube/callback</code><br><code>${esc(base)}/auth/twitch/callback</code></p>
 <p><a class="btn" href="/admin/profile?key=${key}">Modifier le profil (tags, nom, bio…)</a>
+<a class="btn" href="/admin/themes?key=${key}">Thèmes de couleurs (tester et comparer)</a>
 <a class="btn" href="/admin/messages?key=${key}">Messages reçus (${(await listMessages()).length})</a></p>
 <p><a class="btn" href="/auth/tiktok/start?key=${key}">Connecter TikTok</a>
 <a class="btn" href="/auth/instagram/start?key=${key}">Connecter Instagram</a>
@@ -162,6 +164,81 @@ ${list.map((m) => `<div style="background:#fff;border:1px solid #DCDCE6;border-r
     <input type="hidden" name="del" value="${m.id}"><a class="btn" href="${reply(m)}">Répondre</a><button style="font:inherit;border:1px solid #DCDCE6;background:#fff;border-radius:8px;padding:9px 14px;cursor:pointer">Supprimer</button></form>
 </div>`).join("")}
 <p><a href="/admin?key=${key}">← Retour à l'admin</a></p>`);
+}
+
+/* ---------- Thèmes de couleurs : tester, comparer, appliquer ---------- */
+const themeCard = (t, current, key) => {
+  const v = t.vars, s = Object.entries(v).map(([k, val]) => `--${k}:${val}`).join(";");
+  const f = t.font ? `font-family:'${t.font}',sans-serif` : "font-family:Poppins,sans-serif";
+  const sw = (h, l) => `<span class="sw" title="${l} ${h}"><i style="background:${h}"></i>${h}</span>`;
+  const isCur = t.id === current;
+  return `<article class="tc${isCur ? " cur" : ""}" id="${t.id}">
+  <div class="mock" style="${s};background:var(--bg);color:var(--ink)">
+    <div style="display:flex;align-items:center;gap:10px"><span class="av" style="background:var(--card);border-color:var(--accent);color:var(--ink);${f}">FC</span><b style="${f};font-size:20px;text-transform:uppercase">Flowpy Cataplexie</b></div>
+    <div style="display:flex;gap:6px;margin:10px 0"><span class="ch" style="border-color:var(--chip-line,var(--ink));color:var(--chip-ink,var(--ink))">Horreur</span><span class="ch" style="border-color:var(--chip-line,var(--ink));color:var(--chip-ink,var(--ink))">Jeux indé</span></div>
+    <div style="display:flex;gap:8px"><div class="mt" style="background:var(--tile)"><small style="color:var(--muted)">AUDIENCE</small><b style="${f}">2 844</b></div><div class="mt" style="background:var(--tile)"><small style="color:var(--muted)">VUES</small><b style="${f}">403K</b></div></div>
+    <span class="bt" style="background:var(--accent);color:var(--on-accent)">Me contacter</span>
+  </div>
+  <div class="inf">
+    <h3>${t.name}${t.base ? ' <em>base</em>' : ''}${isCur ? ' <em class="ok">appliqué sur le site</em>' : ''}</h3>
+    <p>${t.mood}</p>
+    <div class="sws">${sw(t.palette.bg, "Fond")}${sw(t.palette.sf, "Cartes")}${sw(t.palette.ink, "Texte")}${sw(t.palette.a, "Accent")}${sw(t.palette.b, "Accent 2")}</div>
+    <div class="acts">
+      <a class="b" href="/?theme=${t.id}" target="_blank" rel="noopener">Aperçu sur le vrai site</a>
+      <label class="b cmp"><input type="checkbox" value="${t.id}"> Comparer</label>
+      <form method="post" action="/admin/themes?key=${key}" style="margin:0" onsubmit="return confirm('Appliquer « ${t.name.replace(/'/g, "")} » à tout le site pour tous les visiteurs ?')"><input type="hidden" name="id" value="${t.id}"><button class="b ap" ${isCur ? "disabled" : ""}>${isCur ? "Appliqué" : "Appliquer sur le site"}</button></form>
+    </div>
+  </div>
+</article>`;
+};
+
+async function themesPage(res, url) {
+  const key = encodeURIComponent(url.searchParams.get("key"));
+  const current = (themeById(await kvGet("theme_id")) || themeById(DEFAULT_THEME)).id;
+  const cmp = (url.searchParams.get("compare") || "").split(",").map(themeById).filter(Boolean).slice(0, 2);
+  const style = `<style>body{font:16px/1.5 system-ui,sans-serif;margin:0;padding:24px 20px 60px;color:#16142A;background:#F1F2F6}main{max-width:1240px;margin:0 auto}
+h1{font-size:26px;margin:0 0 4px}.sub{color:#555;margin:0 0 20px;max-width:760px}a{color:inherit}
+.top{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:16px 0 24px}
+.b{display:inline-block;border:1.5px solid #16142A;background:#fff;color:#16142A;border-radius:8px;padding:8px 14px;font:600 14px system-ui;text-decoration:none;cursor:pointer}
+.b.ap{background:#16142A;color:#fff}.b:disabled{opacity:.5;cursor:default}.cmp{display:inline-flex;gap:6px;align-items:center}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:18px}
+.tc{background:#fff;border:2px solid #DCDCE6;border-radius:14px;overflow:hidden;display:flex;flex-direction:column}.tc.cur{border-color:#16142A}
+.mock{padding:16px}.av{width:40px;height:40px;border-radius:50%;border:3px solid;display:grid;place-items:center;font-size:14px}
+.ch{border:1.5px solid;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:600}
+.mt{flex:1;border-radius:8px;padding:8px 10px;display:flex;flex-direction:column}.mt small{font-size:10px;font-weight:600;letter-spacing:.05em}.mt b{font-size:22px}
+.bt{display:inline-block;margin-top:12px;border-radius:999px;padding:8px 16px;font-size:13px;font-weight:700}
+.inf{padding:14px 16px 16px;display:flex;flex-direction:column;gap:8px}.inf h3{margin:0;font-size:18px}.inf p{margin:0;color:#444;font-size:14px}
+em{font-style:normal;font-size:11px;font-weight:700;background:#E7E7F0;border-radius:6px;padding:2px 7px;margin-left:6px;vertical-align:middle}em.ok{background:#D7F2D8;color:#0b5a14}
+.sws{display:flex;flex-wrap:wrap;gap:8px}.sw{display:inline-flex;align-items:center;gap:5px;font:12px ui-monospace,monospace;color:#555}.sw i{width:16px;height:16px;border-radius:4px;border:1px solid #0003}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:16px}.col h2{font-size:18px;margin:0 0 8px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+iframe{width:100%;border:2px solid #16142A;border-radius:12px;background:#fff;height:78vh}body.mob iframe{max-width:390px;display:block;margin:0 auto}
+@media (max-width:860px){.cols{grid-template-columns:1fr}}</style>`;
+  const head = `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Thèmes de couleurs</title>${style}`;
+  const nav = `<div class="top"><a class="b" href="/admin?key=${key}">← Admin</a><a class="b" href="/admin/themes?key=${key}">Tous les thèmes</a><button class="b" type="button" id="mob">Voir en taille téléphone</button></div>`;
+  const fonts = THEMES.filter((t) => t.font).map((t) => `<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=${t.font.replace(/ /g, "+")}${/Condensed|Chakra|Oswald|Syne|Unbounded|Space/.test(t.font) ? ":wght@600;700" : ""}&display=swap">`).join("") + '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700&display=swap">';
+  if (cmp.length === 2) {
+    const body = `<main>${nav}<h1>Comparer</h1><p class="sub">Le vrai site, côte à côte, avec chaque thème. Fais défiler les deux pour comparer les blocs.</p>
+<div class="cols">${cmp.map((t) => `<div class="col"><h2>${t.name}${t.id === current ? ' <em class="ok">appliqué sur le site</em>' : ""}
+<a class="b" href="/?theme=${t.id}" target="_blank" rel="noopener">Ouvrir</a>
+<form method="post" action="/admin/themes?key=${key}" style="margin:0" onsubmit="return confirm('Appliquer « ${t.name.replace(/'/g, "")} » à tout le site pour tous les visiteurs ?')"><input type="hidden" name="id" value="${t.id}"><button class="b ap" ${t.id === current ? "disabled" : ""}>Appliquer</button></form></h2>
+<iframe src="/?theme=${t.id}&bare=1" title="${t.name}"></iframe></div>`).join("")}</div></main>
+<script>document.getElementById("mob").onclick=()=>document.body.classList.toggle("mob")</script>`;
+    return send(res, 200, head + body, "text/html; charset=utf-8");
+  }
+  const applied = url.searchParams.get("applied");
+  const body = `<main>${nav.replace(/<button[\s\S]*?<\/button>/, "")}<h1>Thèmes de couleurs</h1>
+<p class="sub">Teste chaque palette sur le vrai site (« Aperçu »), coche deux thèmes pour les voir côte à côte, puis applique celui que tu choisis. Le thème « Actuel » est le rose d'origine : tu peux toujours y revenir. Un aperçu ne change rien pour les visiteurs.</p>
+${applied ? `<p><b>Thème appliqué.</b> Le site l'affiche maintenant à tous les visiteurs.</p>` : ""}
+<div class="top"><button class="b ap" type="button" id="go" disabled>Comparer les 2 thèmes cochés</button><span id="hint" style="color:#555;font-size:14px">Coche 2 thèmes avec « Comparer ».</span></div>
+<div class="grid">${THEMES.map((t) => themeCard(t, current, key)).join("")}</div></main>${fonts}
+<script>
+const boxes=[...document.querySelectorAll('.cmp input')],go=document.getElementById('go'),hint=document.getElementById('hint');
+const upd=()=>{const on=boxes.filter(b=>b.checked);boxes.forEach(b=>{b.disabled=!b.checked&&on.length>=2});go.disabled=on.length!==2;hint.textContent=on.length===2?'Prêt à comparer.':'Coche 2 thèmes avec « Comparer » ('+on.length+'/2).'};
+boxes.forEach(b=>b.addEventListener('change',upd));
+go.onclick=()=>{location.href='/admin/themes?key=${key}&compare='+boxes.filter(b=>b.checked).map(b=>b.value).join(',')};
+</script>`;
+  return send(res, 200, head + body, "text/html; charset=utf-8");
 }
 
 /* ---------- Profil modifiable depuis /admin ----------
@@ -333,7 +410,7 @@ document.getElementById("add").addEventListener("click", () => {
 </script>`);
 }
 
-async function serveStatic(req, res, pathname, lang) {
+async function serveStatic(req, res, pathname, lang, themeParam) {
   const rel = normalize(decodeURIComponent(pathname === "/" ? "/index.html" : pathname)).replace(/^([/\\])+/, "");
   if (rel.startsWith("..")) return send(res, 404, "Introuvable", "text/plain; charset=utf-8");
   try {
@@ -341,8 +418,10 @@ async function serveStatic(req, res, pathname, lang) {
     // Page d'accueil : on y insère les balises d'aperçu de lien et de référencement (les robots n'exécutent pas le JavaScript)
     if (rel === "index.html") {
       const l = lang === "en" ? "en" : "fr";
-      const head = seoHead(await getProfile(), l, origin(req));
-      const html = file.toString("utf8").replace("<title>Media Kit</title>", () => head).replace('<html lang="fr">', `<html lang="${l}">`);
+      // Thème : ?theme=… (pour tester), sinon celui appliqué depuis /admin/themes, sinon le thème d'origine
+      const theme = themeById(themeParam) || themeById(await kvGet("theme_id")) || themeById(DEFAULT_THEME);
+      const head = seoHead(await getProfile(), l, origin(req), theme.vars.bg);
+      const html = file.toString("utf8").replace("<title>Media Kit</title>", () => head).replace("</head>", () => `${themeHead(theme)}\n</head>`).replace('<html lang="fr">', `<html lang="${l}">`);
       return send(res, 200, html, TYPES[".html"], "no-cache");
     }
     const ext = extname(rel).toLowerCase();
@@ -369,6 +448,7 @@ async function handle(req, res) {
   if (path === "/sitemap.xml") return send(res, 200, sitemapXml(base), "application/xml; charset=utf-8", "public, max-age=3600");
   if (path === "/favicon.svg") return send(res, 200, faviconSvg, "image/svg+xml", "public, max-age=86400");
   if (path === "/api/profile") return json(res, await getProfile());
+  if (path === "/api/themes") return json(res, THEMES.map(({ id, name, base }) => ({ id, name, base })), 300);
   if (path === "/api/stats") return json(res, await getStats(url.searchParams.get("range")), 60);
   if (path === "/api/contact" && req.method === "POST") return contact(req, res);
   if (path === "/api/live") {
@@ -403,6 +483,14 @@ async function handle(req, res) {
         return redirect(res, `/admin/profile?key=${encodeURIComponent(url.searchParams.get("key"))}&saved=1`);
       }
       return profilePage(res, url);
+    }
+    if (path === "/admin/themes") {
+      if (req.method === "POST") {
+        const id = new URLSearchParams(await readBody(req)).get("id");
+        if (themeById(id)) await kvSet("theme_id", id);
+        return redirect(res, `/admin/themes?key=${encodeURIComponent(url.searchParams.get("key"))}&applied=${encodeURIComponent(id)}`);
+      }
+      return themesPage(res, url);
     }
     if (path === "/admin/messages") {
       if (req.method === "POST") {
@@ -457,7 +545,7 @@ async function handle(req, res) {
     }
   }
 
-  return serveStatic(req, res, path, url.searchParams.get("lang"));
+  return serveStatic(req, res, path, url.searchParams.get("lang"), url.searchParams.get("theme"));
 }
 
 /* ---------- Démarrage ---------- */

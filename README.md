@@ -82,6 +82,15 @@ Tu peux aussi y brancher ton propre nom de domaine.
 6. Reviens sur `/admin` → **Connecter TikTok**, **Connecter Instagram**, **Connecter YouTube (abonnés exacts)**, **Connecter Twitch (courbe des followers)**.
 7. **Faire un relevé maintenant** : chaque plateforme doit afficher « OK ».
 
+## Thèmes de couleurs (tester, comparer, appliquer)
+
+Les couleurs du site sont des variables CSS (`--bg`, `--tile`, `--ink`, `--accent`, `--accent2`…, définies par défaut dans `public/base.css`). Les thèmes sont dans `src/themes.js` : une palette par thème (fond, cartes, texte, deux accents, police des titres), dont le code déduit toutes les variables. Le thème **« Actuel · rose pastel »** reproduit exactement les couleurs d'origine : il reste toujours disponible pour revenir en arrière. Les dix autres viennent de la charte graphique (analyse de tes miniatures) ; le site de la charte est dans `Docs/charte-graphique/index.html` (hors dépôt).
+
+- **Page `/admin/themes?key=TON_ADMIN_KEY`** (bouton « Thèmes de couleurs » dans l'admin) : toutes les palettes avec une miniature, un bouton **Aperçu** (ouvre le vrai site avec ce thème), une case **Comparer** (coches-en deux : le vrai site s'affiche côte à côte, avec un bouton pour voir en taille téléphone) et **Appliquer sur le site** (le thème choisi est gardé en base, clé `theme_id`, et s'affiche pour tous les visiteurs).
+- **`/?theme=cine-chaud`** montre un thème sans rien changer pour les visiteurs, avec une petite barre ◀ ▶ pour passer d'un thème à l'autre (Alt + flèches au clavier) et « Quitter ». Les identifiants sont dans `src/themes.js`.
+- Le serveur insère le thème dans la page avant l'affichage (pas de clignotement) et la couleur de la barre du navigateur suit le fond. Pour ajouter un thème : ajoute une ligne dans `PALETTES` (`src/themes.js`). La police des titres est chargée depuis Google Fonts.
+- L'image d'aperçu de lien (`public/og.png`) garde le rose d'origine : à refaire si tu changes de thème.
+
 ## Aperçu de lien et référencement
 
 Quand le lien du site est collé sur Discord, X, WhatsApp, LinkedIn ou dans un mail, une carte s'affiche avec une image, le titre et une description. Les robots qui fabriquent ces cartes n'exécutent pas le JavaScript : le serveur insère donc les balises directement dans la page d'accueil (`src/seo.js`, appelé par `src/server.js`). Elles viennent du profil (nom, bio, liens, lieu, tags) et suivent la langue demandée (`?lang=en` pour l'anglais) : titre, description (les deux premières phrases de la bio), adresse canonique, versions FR/EN (`hreflang`), balises Open Graph et Twitter, et des données structurées (JSON-LD, type Person) avec les réseaux sociaux. Le serveur sert aussi `/robots.txt` (les zones `/admin`, `/auth` et `/api` sont exclues), `/sitemap.xml` et une icône d'onglet (`/favicon.svg`). L'adresse utilisée est `PUBLIC_URL` si elle est définie, sinon celle de Railway.

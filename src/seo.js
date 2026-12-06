@@ -16,7 +16,7 @@ function summary(text) {
   return (out || t.slice(0, 200)).trim();
 }
 
-export function seoHead(profile, lang, base) {
+export function seoHead(profile, lang, base, bg = "#FEC7D7") {
   const en = lang === "en";
   const name = profile.name || "Media Kit";
   const title = en ? `${name} · Media Kit` : `${name} · Media Kit`;
@@ -43,7 +43,7 @@ export function seoHead(profile, lang, base) {
   const tags = [
     `<title>${esc(title)}</title>`,
     `<meta name="description" content="${esc(description)}">`,
-    `<meta name="theme-color" content="#FEC7D7">`,
+    `<meta name="theme-color" content="${esc(bg)}">`,
     `<link rel="canonical" href="${esc(self)}">`,
     `<link rel="alternate" hreflang="fr" href="${esc(url)}">`,
     `<link rel="alternate" hreflang="en" href="${esc(`${url}?lang=en`)}">`,
