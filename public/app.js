@@ -367,8 +367,9 @@ function renderDetail() {
   // Dernières publications : vignettes défilantes avec vues, j'aime, commentaires (YouTube : vidéos et Shorts séparés)
   const card = (x) => {
     const pill = (icn, v) => (v == null ? "" : `<span class="pill-stat">${ui(icn)}${num(v)}</span>`);
+    const tt = /tiktok.com/.test(x.url || "") && /^d+$/.test(String(x.id || "")) ? x.id : null;
     const yt = x.short ? (String(x.url).match(/\/shorts\/([\w-]{11})/) || [])[1] : null;
-    return `<a class="post${x.vertical ? " tall" : x.photo ? " photo" : ""}"${yt ? ` data-yt="${yt}"` : ""} href="${esc(x.url)}" target="_blank" rel="noopener" title="${esc(x.title)}" style="background-image:${[x.thumb, x.thumb2].filter(Boolean).map((u) => `url('${esc(encodeURI(u).replace(/'/g, "%27"))}')`).join(",")}">
+    return `<a class="post${x.vertical ? " tall" : x.photo ? " photo" : ""}"${yt ? ` data-yt="${yt}"` : ""}${x.video ? ` data-vid="${esc(x.video)}"` : ""}${tt ? ` data-tt="${esc(tt)}"` : ""} href="${esc(x.url)}" target="_blank" rel="noopener" title="${esc(x.title)}" style="background-image:${[x.thumb, x.thumb2].filter(Boolean).map((u) => `url('${esc(encodeURI(u).replace(/'/g, "%27"))}')`).join(",")}">
       ${x.reel ? '<span class="tag-reel">Reel</span>' : ""}${x.photo ? "" : `<span class="play">${ui("play")}</span>`}
       <span class="stats">${pill("eye", x.views)}${pill("heart", x.likes)}${pill("chat", x.comments)}</span></a>`;
   };
@@ -441,6 +442,46 @@ function renderDetail() {
       });
     }
   }
+  // Reels Instagram (fichier vidéo) et TikTok (lecteur officiel) : même aperçu au survol que les Shorts
+  if (matchMedia("(hover: hover) and (pointer: fine)").matches && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    $("pPosts").querySelectorAll(".post[data-vid], .post[data-tt]").forEach((el) => {
+      let timer = null, node = null;
+      const stop = () => { clearTimeout(timer); node?.remove(); node = null; el.classList.remove("previewing"); };
+      const show = () => el.classList.add("previewing");
+      el.addEventListener("mouseenter", () => {
+        timer = setTimeout(() => {
+          const withSound = !!window.mediakitSoundOn?.();
+          if (el.dataset.vid) {
+            const v = node = document.createElement("video");
+            v.className = "preview";
+            v.loop = true; v.playsInline = true; v.muted = !withSound; v.volume = PREVIEW_VOLUME / 100;
+            v.src = el.dataset.vid;
+            el.prepend(v);
+            v.play().then(show).catch(() => { v.muted = true; v.play().then(show).catch(() => {}); }); // son refusé : on relance en muet
+          } else {
+            const f = node = document.createElement("iframe");
+            f.className = "preview";
+            f.setAttribute("aria-hidden", "true");
+            f.tabIndex = -1;
+            f.allow = "autoplay; encrypted-media";
+            f.src = `https://www.tiktok.com/player/v1/${encodeURIComponent(el.dataset.tt)}?autoplay=1&muted=1&loop=1&controls=0&progress_bar=0&play_button=0&volume_control=0&fullscreen_button=0&timestamp=0&music_info=0&description=0&rel=0&native_context_menu=0&closed_caption=0`;
+            f.addEventListener("load", () => {
+              setTimeout(show, 600);
+              if (withSound) setTimeout(() => {
+                const w = f.contentWindow;
+                w?.postMessage({ "x-tiktok-player": true, type: "volumeLevel", value: PREVIEW_VOLUME }, "*");
+                w?.postMessage({ "x-tiktok-player": true, type: "unMute" }, "*");
+              }, 700);
+            });
+            el.prepend(f);
+          }
+        }, 450);
+      });
+      el.addEventListener("mouseleave", stop);
+      el.addEventListener("blur", stop);
+    });
+  }
+
   // Photos Instagram : le cadre prend le format réel de la photo (carré, portrait 4:5, paysage), comme sur Instagram
   $("pPosts").querySelectorAll(".post.photo").forEach((el) => {
     const url = (el.style.backgroundImage.match(/url\(["']?(.*?)["']?\)/) || [])[1];

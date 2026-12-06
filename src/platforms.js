@@ -249,7 +249,7 @@ async function discordHistory(base, opts) {
    Instagram : toutes les publications (100 par page), classées par j'aime (l'API ne donne pas les vues sans
    une requête par publication), séparées en posts et Reels. */
 const tiktokPost = (x) => ({
-  url: x.share_url, thumb: x.cover_image_url, title: x.title || "", vertical: true,
+  id: x.id, url: x.share_url, thumb: x.cover_image_url, title: x.title || "", vertical: true,
   date: x.create_time ? new Date(x.create_time * 1000).toISOString() : null,
   views: x.view_count ?? null, likes: x.like_count ?? null, comments: x.comment_count ?? null,
 });
@@ -277,6 +277,7 @@ const instagramPost = (x) => ({
   url: x.permalink, thumb: x.thumbnail_url || x.media_url, title: (x.caption || "").slice(0, 120),
   vertical: x.media_product_type === "REELS", photo: x.media_type !== "VIDEO", reel: x.media_product_type === "REELS", date: x.timestamp,
   views: null, likes: x.like_count ?? null, comments: x.comments_count ?? null,
+  video: x.media_type === "VIDEO" ? x.media_url : undefined, // fichier vidéo : sert à l'aperçu au survol
 });
 
 async function instagramTop(token) {
@@ -502,7 +503,7 @@ export const PLATFORMS = {
           { method: "POST", headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" }, body: JSON.stringify({ max_count: 10 }) }
         );
         posts = (v.data?.videos ?? []).map((x) => ({
-          url: x.share_url, thumb: x.cover_image_url, title: x.title || "", vertical: true,
+          id: x.id, url: x.share_url, thumb: x.cover_image_url, title: x.title || "", vertical: true,
           date: x.create_time ? new Date(x.create_time * 1000).toISOString() : null,
           views: x.view_count ?? null, likes: x.like_count ?? null, comments: x.comment_count ?? null,
         }));
