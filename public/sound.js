@@ -80,6 +80,8 @@
     // courbe qui se dessine
     draw() { whoosh({ dur: 2, from: 250, to: 3200, vol: 0.05 }); },
     swish() { whoosh({ dur: 0.28, from: 500, to: 2400, vol: 0.05 }); },
+    // flèches des lignes de publications : petit souffle qui monte vers la droite, qui descend vers la gauche
+    slide(dir) { whoosh({ dur: 0.22, from: dir > 0 ? 700 : 2200, to: dir > 0 ? 2200 : 700, vol: 0.05 }); },
     click() { tone({ freq: 620, to: 300, dur: 0.09, vol: 0.07 }); },
     hover() { tone({ freq: 880, dur: 0.035, vol: 0.02 }); },
     // Connexion à un salon vocal : trois notes « pincées » courtes et rondes, qui montent par quartes (mi - la - ré),
@@ -114,7 +116,7 @@
   if (fine) {
     document.addEventListener("pointerover", (e) => {
       if (!enabled) return;
-      const el = e.target.closest?.(".tile, .hl, .brands > *, .post, .pill, .ghost, .socials a, .counts a, [role=tab]");
+      const el = e.target.closest?.(".tile, .hl, .brands > *, .post, .pill, .ghost, .socials a, .counts a, .arrow, [role=tab]");
       if (!el || el.contains(e.relatedTarget)) return;
       const n = performance.now();
       if (n - lastHover < 90) return;
@@ -124,6 +126,8 @@
   }
   document.addEventListener("click", (e) => {
     if (!enabled) return;
+    const ar = e.target.closest?.(".arrow");
+    if (ar) return SFX.slide(ar.classList.contains("prev") ? -1 : 1);
     const t = e.target.closest?.("[role=tab], #ranges button, .seg button");
     if (t) return t.dataset?.p === "discord" ? SFX.discord() : SFX.swish();
     if (e.target.closest?.(".pill, .ghost, .socials a, .counts a, .post")) SFX.click();
