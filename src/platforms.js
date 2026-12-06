@@ -255,7 +255,7 @@ const tiktokPost = (x) => ({
 });
 
 async function tiktokTop(token) {
-  const cached = await kvGet("cache:tiktok_top");
+  const cached = await kvGet("cache:tiktok_top2");
   if (cached && now() - cached.ts < 86400) return cached.data;
   const all = [];
   let cursor = null;
@@ -269,7 +269,7 @@ async function tiktokTop(token) {
     cursor = v.data.cursor;
   }
   const data = { videos: all.sort((a, b) => (b.views ?? 0) - (a.views ?? 0)).slice(0, 10) };
-  await kvSet("cache:tiktok_top", { ts: now(), data });
+  await kvSet("cache:tiktok_top2", { ts: now(), data });
   return data;
 }
 
@@ -281,7 +281,7 @@ const instagramPost = (x) => ({
 });
 
 async function instagramTop(token) {
-  const cached = await kvGet("cache:instagram_top");
+  const cached = await kvGet("cache:instagram_top2");
   if (cached && now() - cached.ts < 86400) return cached.data;
   const all = [];
   let next = `https://graph.instagram.com/me/media?fields=media_type,media_product_type,thumbnail_url,media_url,permalink,like_count,comments_count,timestamp,caption&limit=100&access_token=${encodeURIComponent(token)}`;
@@ -292,7 +292,7 @@ async function instagramTop(token) {
   }
   const best = (list) => list.sort((a, b) => (b.likes ?? 0) - (a.likes ?? 0)).slice(0, 10);
   const data = { posts: best(all.filter((x) => !x.reel)), reels: best(all.filter((x) => x.reel)) };
-  await kvSet("cache:instagram_top", { ts: now(), data });
+  await kvSet("cache:instagram_top2", { ts: now(), data });
   return data;
 }
 
