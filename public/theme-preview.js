@@ -4,7 +4,7 @@
   const q = new URLSearchParams(location.search);
   const cur = q.get("theme");
   if (!cur || q.has("bare")) return;
-  fetch("/api/themes").then((r) => r.json()).then((list) => {
+  fetch("/api/themes", { cache: "no-store" }).then((r) => r.json()).then((list) => {
     const i = list.findIndex((t) => t.id === cur);
     if (i < 0) return;
     const go = (d) => {
