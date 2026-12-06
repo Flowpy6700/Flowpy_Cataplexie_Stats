@@ -448,7 +448,7 @@ async function handle(req, res) {
   if (path === "/sitemap.xml") return send(res, 200, sitemapXml(base), "application/xml; charset=utf-8", "public, max-age=3600");
   if (path === "/favicon.svg") return send(res, 200, faviconSvg, "image/svg+xml", "public, max-age=86400");
   if (path === "/api/profile") return json(res, await getProfile());
-  if (path === "/api/themes") return json(res, THEMES.map(({ id, name, base }) => ({ id, name, base })), 300);
+  if (path === "/api/themes") return json(res, THEMES.map(({ id, name, base }) => ({ id, name, base })));
   if (path === "/api/stats") return json(res, await getStats(url.searchParams.get("range")), 60);
   if (path === "/api/contact" && req.method === "POST") return contact(req, res);
   if (path === "/api/live") {
