@@ -203,8 +203,24 @@ function mergeManual() {
   }
 }
 
+// Pays des spectateurs : mesurés par YouTube Analytics, sauf si une liste est saisie à la main dans le profil
+function renderGeo() {
+  const geo = state.data?.platforms?.youtube?.geo, a = state.profile?.audience;
+  if (!geo?.length || !a || a.countries?.length) return;
+  let names = null;
+  try { names = new Intl.DisplayNames([LOCALE], { type: "region" }); } catch {}
+  const m = Math.max(...geo.map((r) => r[1]));
+  $("countries").innerHTML = geo.map(([c, v]) => {
+    let label = c;
+    try { label = names?.of(c) || c; } catch {}
+    return `<div class="bar"><span>${esc(label)}</span><b>${pctText(v)}</b><span class="t"><i style="width:${(v / m) * 100}%"></i></span></div>`;
+  }).join("");
+  $("countriesTile").hidden = false;
+}
+
 function renderStats() {
   mergeManual();
+  renderGeo();
   const P = state.data.platforms;
   const list = available();
 

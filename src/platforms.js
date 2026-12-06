@@ -205,6 +205,29 @@ async function youtubeHistory(env, channelId, created) {
   return data;
 }
 
+// Pays des spectateurs : part des vues des 12 derniers mois par pays (YouTube Analytics), les 5 premiers. Mis en cache 24 h.
+async function youtubeGeo(env, channelId) {
+  const cached = await kvGet("cache:youtube_geo");
+  if (cached && now() - cached.ts < 86400) return cached.data;
+  const token = await googleToken(env);
+  if (!token) return null;
+  const q = new URLSearchParams({
+    ids: `channel==${channelId}`,
+    startDate: new Date(Date.now() - 365 * 86400000).toISOString().slice(0, 10),
+    endDate: new Date().toISOString().slice(0, 10),
+    metrics: "views",
+    dimensions: "country",
+    sort: "-views",
+    maxResults: "200",
+  });
+  const d = await getJSON(`https://youtubeanalytics.googleapis.com/v2/reports?${q}`, { headers: { Authorization: `Bearer ${token}` } });
+  const rows = d.rows || [];
+  const total = rows.reduce((s, r) => s + r[1], 0);
+  const data = total ? rows.slice(0, 5).map(([c, v]) => [c, Math.round((v / total) * 1000) / 10]) : null;
+  if (data) await kvSet("cache:youtube_geo", { ts: now(), data });
+  return data;
+}
+
 /* Courbe Instagram : nouveaux abonnés par jour sur les 30 derniers jours (seule période que l'API donne),
    retirés un à un du total actuel pour remonter le temps. Demande l'autorisation instagram_business_manage_insights. */
 async function instagramHistory(token, current) {
@@ -445,8 +468,10 @@ export const PLATFORMS = {
       try { await youtubeHistory(e, c.id, c.snippet.publishedAt); } catch (err) { console.error("youtube historique :", err.message); }
       let top = null;
       try { top = await youtubeTop(c.id, key); } catch (err) { console.error("youtube top :", err.message); }
+      let geo = null;
+      try { geo = await youtubeGeo(e, c.id); } catch (err) { console.error("youtube pays :", err.message); }
       return {
-        top,
+        top, geo,
         info: { name: c.snippet.title, handle: c.snippet.customUrl || "", url: `https://www.youtube.com/channel/${c.id}`, exact: exact != null },
         metrics,
         posts,
