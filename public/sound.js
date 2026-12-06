@@ -23,6 +23,7 @@
     return true;
   };
 
+  window.mediakitSoundOn = () => enabled && !!ctx; // utilisé par l'aperçu vidéo des Shorts
   const on = () => {
     if (!enabled || !ctx) return false;
     if (ctx.state === "suspended") ctx.resume(); // le son part dès que le navigateur a réveillé l'audio

@@ -394,27 +394,45 @@ function renderDetail() {
     : state.sel === "twitch"
     ? row("p", L("Derniers lives", "Latest streams"), posts)
     : row("p", L("Dernières publications", "Latest posts"), posts);
-  // Shorts YouTube : au survol, la vidéo se lance (muette, en boucle), comme sur YouTube. Seulement avec une souris.
+  // Shorts YouTube : au survol, la vidéo se lance en boucle, comme sur YouTube. Avec le son si le visiteur l'a activé
+  // (bouton haut-parleur), sinon muette. Seulement avec une souris.
   if (matchMedia("(hover: hover) and (pointer: fine)").matches && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
     $("pPosts").querySelectorAll(".post[data-yt]").forEach((el) => {
-      let timer = null, frame = null;
-      const stop = () => { clearTimeout(timer); frame?.remove(); frame = null; el.classList.remove("previewing"); };
+      let timer = null, guard = null, frame = null;
+      const stop = () => { clearTimeout(timer); clearTimeout(guard); frame?.remove(); frame = null; el.classList.remove("previewing"); };
+      const url = (id, muted) => `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&mute=${muted ? 1 : 0}&controls=0&loop=1&playlist=${id}&playsinline=1&modestbranding=1&rel=0&disablekb=1&iv_load_policy=3&enablejsapi=1`;
       el.addEventListener("mouseenter", () => {
         timer = setTimeout(() => {
           const id = el.dataset.yt;
+          const withSound = !!window.mediakitSoundOn?.();
           frame = document.createElement("iframe");
           frame.className = "preview";
           frame.setAttribute("aria-hidden", "true");
           frame.tabIndex = -1;
           frame.allow = "autoplay; encrypted-media";
-          frame.src = `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&mute=1&controls=0&loop=1&playlist=${id}&playsinline=1&modestbranding=1&rel=0&disablekb=1&iv_load_policy=3`;
-          frame.addEventListener("load", () => setTimeout(() => el.classList.add("previewing"), 600));
+          frame.src = url(id, !withSound);
+          // On n'affiche l'aperçu qu'une fois la lecture réellement démarrée (le lecteur le signale)
+          frame.addEventListener("load", () => frame?.contentWindow?.postMessage(JSON.stringify({ event: "listening", id: 1, channel: "widget" }), "*"));
           el.prepend(frame);
+          // Si le navigateur refuse le son, on relance la même vidéo en muet
+          if (withSound) guard = setTimeout(() => { if (frame && !el.classList.contains("previewing")) frame.src = url(id, true); }, 2500);
         }, 450);
       });
+      el._ytPlaying = () => el.classList.add("previewing");
+      el._ytFrame = () => frame;
       el.addEventListener("mouseleave", stop);
       el.addEventListener("blur", stop);
     });
+    if (!window.__ytPreviewListener) {
+      window.__ytPreviewListener = true;
+      addEventListener("message", (e) => {
+        if (e.origin !== "https://www.youtube-nocookie.com" && e.origin !== "https://www.youtube.com") return;
+        let d; try { d = JSON.parse(e.data); } catch { return; }
+        const playing = (d.event === "infoDelivery" && d.info?.playerState === 1) || (d.event === "onStateChange" && d.info === 1);
+        if (!playing) return;
+        document.querySelectorAll(".post[data-yt]").forEach((el) => { if (el._ytFrame?.()?.contentWindow === e.source) el._ytPlaying(); });
+      });
+    }
   }
   // Photos Instagram : le cadre prend le format réel de la photo (carré, portrait 4:5, paysage), comme sur Instagram
   $("pPosts").querySelectorAll(".post.photo").forEach((el) => {
