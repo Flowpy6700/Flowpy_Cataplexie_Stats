@@ -96,3 +96,21 @@
     }, { passive: true });
   }
 })();
+
+/* Bouton « Me contacter » fixe sur mobile (affiché après le haut de page, caché devant la section Contact) */
+(() => {
+  const form = document.getElementById("ctaForm"), contact = document.getElementById("contact"), top = document.getElementById("ctaMail");
+  if (!form || !contact) return;
+  const b = document.createElement("button");
+  b.type = "button";
+  b.id = "stickyCta";
+  b.className = "pill";
+  b.textContent = (typeof EN !== "undefined" && EN) ? "Contact me" : "Me contacter";
+  b.addEventListener("click", () => form.click());
+  document.body.append(b);
+  const seen = { top: true, contact: false };
+  const update = () => b.classList.toggle("show", !seen.top && !seen.contact);
+  const io = (el, key) => el && new IntersectionObserver(([e]) => { seen[key] = e.isIntersecting; update(); }).observe(el);
+  io(top, "top");
+  io(contact, "contact");
+})();
