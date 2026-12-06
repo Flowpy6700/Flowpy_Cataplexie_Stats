@@ -447,6 +447,7 @@ const drawIn = {
     chart.$io = new IntersectionObserver((entries) => {
       if (!entries.some((e) => e.isIntersecting) || chart.$fx.start != null) return;
       chart.$fx.start = performance.now();
+      document.dispatchEvent(new CustomEvent("fx", { detail: { type: "draw" } }));
       chart.$io.disconnect();
       chart.draw();
     }, { threshold: 0.35 });

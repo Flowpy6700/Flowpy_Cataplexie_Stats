@@ -36,6 +36,7 @@
     const original = node.textContent;
     const p = parse(original);
     if (!p || p.value === 0) return;
+    document.dispatchEvent(new CustomEvent("fx", { detail: { type: "count" } }));
     const start = performance.now(), duration = 1300;
     const tick = (now) => {
       const t = Math.min(1, (now - start) / duration);
