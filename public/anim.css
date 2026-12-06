@@ -50,7 +50,7 @@
 }
 
 /* Bouton son, à côté de FR / EN */
-#sndBtn{display:grid;place-items:center;width:32px;height:30px;border-radius:8px;color:var(--muted);margin-right:4px;transition:color .2s,background-color .2s,transform .2s}
+#sndBtn{display:grid;place-items:center;width:44px;height:44px;border-radius:8px;color:var(--muted);margin-right:4px;transition:color .2s,background-color .2s,transform .2s}
 #sndBtn svg{width:18px;height:18px;fill:currentColor}
 #sndBtn:hover{color:var(--ink);transform:scale(1.1)}
 #sndBtn[aria-pressed="true"]{background:var(--ink);color:var(--bg)}

@@ -92,8 +92,8 @@ async function loadProfile() {
   $("loc").innerHTML = `${ui("pin")}<span>${esc(p.location)}</span>`;
   $("tags").innerHTML = p.tags.map((t) => `<span class="chip">${esc(tagText(t))}</span>`).join("");
 
-  $("emailLine").textContent = p.email ? L(`E-mail pour les partenariats : ${p.email}`, `Business email: ${p.email}`) : "";
-  $("bio").textContent = (EN && p.bio_en) || p.bio;
+  $("emailLine").innerHTML = p.email ? `<a class="pill mailbtn" href="mailto:${esc(p.email)}">${ui("mail") || ""}<span>${L("Partenariats : ", "Partnerships: ")}<b>${esc(p.email)}</b></span></a>` : "";
+  $("bio").innerHTML = bioParagraphs((EN && p.bio_en) || p.bio).map((t) => `<p>${esc(t)}</p>`).join("");
   // 3e valeur facultative : une image à la place de l’icône (ex. le logo AFK TV)
   $("socials").innerHTML = (p.socials || []).map(([l, u, img]) =>
     `<a href="${esc(u)}" target="_blank" rel="noopener" class="brand-${platformOf(l) || "autre"}">${img ? `<img class="ico logo" src="${esc(img)}" alt="">` : icon(platformOf(l))}${esc(l)}</a>`).join("");
@@ -123,7 +123,7 @@ async function loadProfile() {
   const brands = (p.brands || []).map((b) => (Array.isArray(b) ? { name: b[0], logo: b[1] } : b)).filter((b) => b?.name);
   $("brandsSec").hidden = !brands.length;
   $("brands").innerHTML = brands.map((b) => {
-    const inner = `<span class="logo">${b.logo ? `<img src="${esc(b.logo)}" alt="" loading="lazy">` : esc(b.name[0])}</span>` +
+    const inner = `<span class="logo">${b.logo ? `<img src="${esc(b.logo)}" alt="${esc((EN ? "Logo of " : "Logo de ") + b.name)}" loading="lazy">` : esc(b.name[0])}</span>` +
       `<span class="bname">${esc(b.name)}</span>${b.game ? `<span class="bgame">${esc(b.game)}</span>` : ""}`;
     return b.url ? `<a class="brand" href="${esc(b.url)}" target="_blank" rel="noopener">${inner}</a>` : `<div class="brand">${inner}</div>`;
   }).join("");
@@ -152,6 +152,18 @@ function layout(items) {
     const odd = n % 2 === 1 && i === n - 1 ? " last-odd" : "";
     return `<div class="tile ${it.cls || ""}${span}${odd}">${it.html}</div>`;
   }).join("");
+}
+
+/* Bio en deux paragraphes courts : un saut de ligne vide dans le texte les sépare ; sinon on coupe à la fin de phrase la plus proche du milieu */
+function bioParagraphs(text) {
+  const t = String(text || "").trim();
+  const paras = t.split("\n").map((s) => s.trim()).filter(Boolean);
+  if (paras.length > 1) return paras;
+  const sentences = t.match(/[^.!?]+[.!?]+\s*/g) || [t];
+  if (sentences.length < 4) return [t];
+  let acc = 0, best = 1, gap = Infinity;
+  sentences.forEach((s, i) => { acc += s.length; if (i < sentences.length - 1 && Math.abs(acc - t.length / 2) < gap) { gap = Math.abs(acc - t.length / 2); best = i + 1; } });
+  return [sentences.slice(0, best).join("").trim(), sentences.slice(best).join("").trim()];
 }
 
 /* ---------- Temps forts : chiffres choisis dans profile.json + meilleur Short (automatique) ---------- */
