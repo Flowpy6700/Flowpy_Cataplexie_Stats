@@ -596,7 +596,7 @@ function renderChart() {
         tooltip: { callbacks: { title: (it) => new Date(it[0].parsed.x).toLocaleString(LOCALE, { dateStyle: "medium", timeStyle: "short" }), label: (it) => `${full.format(it.parsed.y)} ${PF[p].unit}` } },
       },
       scales: {
-        x: { type: "linear", min: data[0].x, max: data.at(-1).x, grid: { display: false }, ticks: { color: ink, maxTicksLimit: 6, callback: fmtDate, font: { family: "Poppins" } } },
+        x: { type: "linear", min: data[0].x, max: data.at(-1).x, grid: { display: false }, ticks: { color: ink, maxTicksLimit: 6, callback: (t, i, all) => { const s = fmtDate(t); return i > 0 && s === fmtDate(all[i - 1].value) ? "" : s; }, font: { family: "Poppins" } } },
         y: { grid: { color: grid }, border: { display: false }, ticks: { color: ink, precision: 0, callback: num, font: { family: "Poppins" } } },
       },
     },

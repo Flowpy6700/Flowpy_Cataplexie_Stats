@@ -63,9 +63,9 @@ export async function insertSnapshots(platform, metrics, ts) {
 // Un point par "bucket" (ex. 1 h) : la valeur max de chaque intervalle
 export async function series(since, bucket) {
   const { rows } = await q(
-    `SELECT platform, metric, (ts / $1) * $1 AS t, MAX(value) AS v
+    `SELECT platform, metric, MIN(ts) AS t, MAX(value) AS v
      FROM mediakit_snapshots WHERE ts >= $2
-     GROUP BY platform, metric, t ORDER BY t`,
+     GROUP BY platform, metric, (ts / $1) ORDER BY t`,
     [bucket, since]
   );
   return rows.map((r) => ({ platform: r.platform, metric: r.metric, t: Number(r.t), v: Number(r.v) }));
