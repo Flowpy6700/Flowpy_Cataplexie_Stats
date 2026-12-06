@@ -445,7 +445,7 @@ function renderChart() {
     data: { datasets: [{ data, borderColor: css("--ink"), backgroundColor: color + "88", fill: true, tension: 0.3, pointRadius: 0, pointHoverRadius: 4, borderWidth: 2.5 }] },
     options: {
       maintainAspectRatio: false,
-      animation: matchMedia("(prefers-reduced-motion: reduce)").matches ? false : { duration: 400 },
+      animation: matchMedia("(prefers-reduced-motion: reduce)").matches ? false : { duration: 1100, easing: "easeOutQuart" },
       interaction: { mode: "index", intersect: false },
       plugins: {
         legend: { display: false },

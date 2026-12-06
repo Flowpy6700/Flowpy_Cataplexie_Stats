@@ -82,6 +82,10 @@ Tu peux aussi y brancher ton propre nom de domaine.
 6. Reviens sur `/admin` → **Connecter TikTok**, **Connecter Instagram**, **Connecter YouTube (abonnés exacts)**, **Connecter Twitch (courbe des followers)**.
 7. **Faire un relevé maintenant** : chaque plateforme doit afficher « OK ».
 
+## Animations
+
+La page s'anime à l'arrivée : photo qui apparaît avec un halo, nom, lieu et tags en cascade, carte de contact qui glisse, fond qui respire avec deux halos flottants, chiffres de l'audience qui défilent jusqu'à leur valeur. Ensuite, les blocs apparaissent au défilement (navigateurs récents), les cartes se soulèvent au survol, et le contenu d'une plateforme se recompose en cascade quand on change de plateforme ou de période. Tout est dans `public/anim.css` et `public/anim.js`, sans bibliothèque. Un visiteur qui a réglé son appareil sur « réduire les animations » ne voit aucune animation.
+
 ## Modifier la page
 
 **Depuis l'admin** (`/admin` → « Modifier le profil »), sans toucher au code :

@@ -1,0 +1,69 @@
+/* Animations du media kit : chiffres qui défilent et léger effet de profondeur sur le bandeau.
+   Rien ne s'anime si le visiteur a demandé « réduire les animations ». */
+(() => {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+  /* ---- Chiffres qui défilent jusqu'à leur valeur (audience totale, temps forts) ---- */
+  const NUM = /^(\D*?)(\d[\d   ,.]*\d|\d)(\s?[kKM]?)(\D*)$/;
+  function parse(text) {
+    const m = text.trim().match(NUM);
+    if (!m) return null;
+    const [, prefix, raw, unit, rest] = m;
+    let body = raw, group = null, dec = null, decimals = 0;
+    const space = raw.match(/[   ]/);
+    if (space) { group = space[0]; body = raw.replace(/[   ]/g, ""); }
+    else if (!unit && /^\d{1,3}([,.]\d{3})+$/.test(raw)) { group = raw[raw.search(/[,.]/)]; body = raw.split(group).join(""); }
+    const d = body.match(/[,.](\d+)$/);
+    if (d) { dec = body[body.length - d[1].length - 1]; decimals = d[1].length; body = body.slice(0, -d[1].length - 1) + "." + d[1]; }
+    const value = parseFloat(body);
+    if (!Number.isFinite(value)) return null;
+    return {
+      value,
+      format(v) {
+        const [i, f] = v.toFixed(decimals).split(".");
+        const int = group ? i.replace(/\B(?=(\d{3})+(?!\d))/g, group) : i;
+        return prefix + int + (f ? dec + f : "") + unit + rest;
+      },
+    };
+  }
+
+  function countUp(el) {
+    const original = el.textContent;
+    const p = parse(original);
+    if (!p || p.value === 0 || el.children.length) return;
+    const start = performance.now(), duration = 1300;
+    const tick = (now) => {
+      const t = Math.min(1, (now - start) / duration);
+      const eased = 1 - Math.pow(1 - t, 4); // ralentit à l'arrivée
+      el.textContent = t < 1 ? p.format(p.value * eased) : original;
+      if (t < 1) requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  }
+
+  const seen = new WeakSet();
+  const io = new IntersectionObserver((entries) => entries.forEach((e) => {
+    if (e.isIntersecting) { io.unobserve(e.target); countUp(e.target); }
+  }), { threshold: 0.5 });
+  const scan = () => document.querySelectorAll("#total, .hl b").forEach((el) => {
+    if (seen.has(el) || !/\d/.test(el.textContent) || el.children.length) return;
+    seen.add(el);
+    io.observe(el);
+  });
+  new MutationObserver(scan).observe(document.body, { childList: true, subtree: true, characterData: true });
+  scan();
+
+  /* ---- Profondeur : le bandeau défile un peu moins vite que la page ---- */
+  const cover = document.getElementById("cover");
+  if (cover) {
+    let queued = false;
+    addEventListener("scroll", () => {
+      if (queued) return;
+      queued = true;
+      requestAnimationFrame(() => {
+        queued = false;
+        cover.style.transform = `translate3d(0, ${Math.min(scrollY, 700) * 0.3}px, 0)`;
+      });
+    }, { passive: true });
+  }
+})();
