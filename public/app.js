@@ -393,6 +393,14 @@ function renderDetail() {
     : state.sel === "twitch"
     ? row("p", L("Derniers lives", "Latest streams"), posts)
     : row("p", L("Dernières publications", "Latest posts"), posts);
+  // Photos Instagram : le cadre prend le format réel de la photo (carré, portrait 4:5, paysage), comme sur Instagram
+  $("pPosts").querySelectorAll(".post.photo").forEach((el) => {
+    const url = (el.style.backgroundImage.match(/url\(["']?(.*?)["']?\)/) || [])[1];
+    if (!url) return;
+    const img = new Image();
+    img.onload = () => { const r = img.naturalWidth / img.naturalHeight; if (r) el.style.aspectRatio = String(Math.min(1.91, Math.max(0.8, r))); };
+    img.src = url;
+  });
   $("pPosts").querySelectorAll("[data-row]").forEach((b) => b.addEventListener("click", () => {
     state.top[b.dataset.row] = b.dataset.top === "1";
     renderDetail();
