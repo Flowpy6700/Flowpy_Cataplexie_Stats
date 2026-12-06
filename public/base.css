@@ -75,7 +75,7 @@ button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
 .hl span{text-wrap:balance}
 .hl:first-child span{flex-basis:30ch;max-width:30ch}
 /* Effet néon mesuré : contour fin visible et petite lueur serrée, qui varie doucement (rien de large ni d'éblouissant) */
-.hl:first-child b{-webkit-text-stroke:1px rgba(var(--glow2),.55);paint-order:stroke fill;text-shadow:0 0 4px rgba(var(--glow2),.2)}
+.hl:first-child b{-webkit-text-stroke:2px rgba(var(--glow2),.6);paint-order:stroke fill;text-shadow:0 0 4px rgba(var(--glow2),.2)}
 @media (prefers-reduced-motion:no-preference){
   .hl:first-child b{animation:neonBreath 4.5s ease-in-out infinite}
 }
