@@ -27,15 +27,20 @@
     };
   }
 
+  // Le nombre est le premier morceau de texte de l'élément (une tuile « Résumé » a aussi un petit « +0,6 % » à côté)
+  const numberNode = (el) => [...el.childNodes].find((n) => n.nodeType === 3 && /\d/.test(n.textContent));
+
   function countUp(el) {
-    const original = el.textContent;
+    const node = numberNode(el);
+    if (!node) return;
+    const original = node.textContent;
     const p = parse(original);
-    if (!p || p.value === 0 || el.children.length) return;
+    if (!p || p.value === 0) return;
     const start = performance.now(), duration = 1300;
     const tick = (now) => {
       const t = Math.min(1, (now - start) / duration);
       const eased = 1 - Math.pow(1 - t, 4); // ralentit à l'arrivée
-      el.textContent = t < 1 ? p.format(p.value * eased) : original;
+      node.textContent = t < 1 ? p.format(p.value * eased) : original;
       if (t < 1) requestAnimationFrame(tick);
     };
     requestAnimationFrame(tick);
@@ -45,8 +50,8 @@
   const io = new IntersectionObserver((entries) => entries.forEach((e) => {
     if (e.isIntersecting) { io.unobserve(e.target); countUp(e.target); }
   }), { threshold: 0.5 });
-  const scan = () => document.querySelectorAll("#total, .hl b").forEach((el) => {
-    if (seen.has(el) || !/\d/.test(el.textContent) || el.children.length) return;
+  const scan = () => document.querySelectorAll("#total, .hl b, .big").forEach((el) => {
+    if (seen.has(el) || !numberNode(el)) return;
     seen.add(el);
     io.observe(el);
   });
