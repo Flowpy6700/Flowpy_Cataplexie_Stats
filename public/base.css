@@ -74,14 +74,14 @@ button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
 @media (max-width:860px){.hl{flex-basis:140px;padding:18px 18px}.hl:first-child{padding:26px 22px}}
 .hl span{text-wrap:balance}
 .hl:first-child span{flex-basis:30ch;max-width:30ch}
-/* Effet néon mesuré : contour fin visible et petite lueur serrée, qui varie doucement (rien de large ni d'éblouissant) */
-.hl:first-child b{-webkit-text-stroke:2px rgba(var(--glow2),.6);paint-order:stroke fill;text-shadow:0 0 4px rgba(var(--glow2),.2)}
+/* Effet néon bleu : contour net (2 px) dans le bleu du thème, avec une légère lueur bleue qui varie doucement */
+.hl:first-child b{-webkit-text-stroke:2px rgba(var(--glow1),.9);paint-order:stroke fill;color:#1f4fc4;text-shadow:0 0 7px rgba(var(--glow1),.4)}
 @media (prefers-reduced-motion:no-preference){
   .hl:first-child b{animation:neonBreath 4.5s ease-in-out infinite}
 }
 @keyframes neonBreath{
-  0%,100%{-webkit-text-stroke-color:rgba(var(--glow2),.4);text-shadow:0 0 3px rgba(var(--glow2),.12)}
-  50%{-webkit-text-stroke-color:rgba(var(--glow2),.8);text-shadow:0 0 6px rgba(var(--glow2),.3)}}
+  0%,100%{-webkit-text-stroke-color:rgba(var(--glow1),.7);text-shadow:0 0 5px rgba(var(--glow1),.25)}
+  50%{-webkit-text-stroke-color:rgba(var(--glow1),1);text-shadow:0 0 10px rgba(var(--glow1),.5)}}
 
 /* À propos */
 .about{max-width:64ch;margin:0 0 22px}
