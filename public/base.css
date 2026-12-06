@@ -107,7 +107,7 @@ button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
 .socials .brand-threads .ico:not(.logo),.socials .brand-x .ico:not(.logo){background:#000}
 
 /* Marques : logos ronds */
-.brands{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:24px;margin-top:10px;background:var(--tile);border-radius:12px;padding:28px 20px}
+.brands{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:24px;margin-top:10px}
 .brand{display:grid;justify-items:center;align-content:start;gap:4px;text-align:center;text-decoration:none}
 .brand .bname{font-size:14px;font-weight:600;text-transform:uppercase;margin-top:8px}
 .brand .bgame{font-size:14px;color:var(--muted)}
