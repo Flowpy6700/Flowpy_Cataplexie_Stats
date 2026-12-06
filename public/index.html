@@ -5,7 +5,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Media Kit</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap"></noscript>
 <link rel="stylesheet" href="base.css">
 <link rel="stylesheet" href="anim.css">
 </head>
@@ -45,7 +47,7 @@
 
   <section class="block" id="brandsSec">
     <div class="cap" data-en="Partner studios">Studios partenaires</div>
-    <h3 class="sh" style="margin-top:0" data-en="They trusted me">Ils m'ont fait confiance</h3>
+    <h2 class="sh" style="margin-top:0" data-en="They trusted me">Ils m'ont fait confiance</h2>
     <div class="brands" id="brands"></div>
   </section>
 
@@ -73,7 +75,7 @@
   </section>
 
   <section class="block" id="audSec">
-    <h3 class="sh" data-en="Audience">Audience</h3>
+    <h2 class="sh" data-en="Audience">Audience</h2>
     <div class="grid">
       <div class="tile span3"><div class="tl" data-en="Gender">Genre</div><div class="split" id="gender"></div><div class="legend" id="genderLegend"></div></div>
       <div class="tile span3"><div class="tl" data-en="Age ranges">Tranches d'âge</div><div class="bars" id="ages"></div></div>
@@ -84,7 +86,7 @@
   </section>
 
   <section class="block">
-    <h3 class="sh" data-en="What your game gets">Ce que votre jeu reçoit</h3>
+    <h2 class="sh" data-en="What your game gets">Ce que votre jeu reçoit</h2>
     <div class="grid" id="offers"></div>
     <p class="note" id="offersNote"></p>
     <div class="tile needs" id="needsTile" hidden><div class="tl" data-en="What helps me cover your game">Ce qui m'aide à couvrir votre jeu</div><ul id="needs"></ul></div>

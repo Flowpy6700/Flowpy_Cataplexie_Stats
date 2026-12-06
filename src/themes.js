@@ -81,7 +81,11 @@ export function themeHead(theme) {
   if (theme.font) v["font-display"] = `"${theme.font}",var(--font)`;
   const css = Object.entries(v).map(([k, val]) => `--${k}:${esc(val)}`).join(";");
   const font = theme.font
-    ? `<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=${esc(theme.font).replace(/ /g, "+")}${/Condensed|Chakra|Oswald|Syne|Unbounded|Space|Orbitron/.test(theme.font) ? ":wght@600;700" : ""}&display=swap">\n`
+    ? (() => {
+        const href = `https://fonts.googleapis.com/css2?family=${esc(theme.font).replace(/ /g, "+")}${/Condensed|Chakra|Oswald|Syne|Unbounded|Space|Orbitron/.test(theme.font) ? ":wght@600;700" : ""}&display=swap`;
+        // chargée sans bloquer l'affichage (preload, puis feuille de style), avec un repli <noscript>
+        return `<link rel="preload" as="style" href="${href}" onload="this.onload=null;this.rel='stylesheet'">\n<noscript><link rel="stylesheet" href="${href}"></noscript>\n`;
+      })()
     : "";
   return `${font}<style id="theme">:root{${css}}</style>`;
 }
