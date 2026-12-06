@@ -367,7 +367,8 @@ function renderDetail() {
   // Dernières publications : vignettes défilantes avec vues, j'aime, commentaires (YouTube : vidéos et Shorts séparés)
   const card = (x) => {
     const pill = (icn, v) => (v == null ? "" : `<span class="pill-stat">${ui(icn)}${num(v)}</span>`);
-    return `<a class="post${x.vertical ? " tall" : x.photo ? " photo" : ""}" href="${esc(x.url)}" target="_blank" rel="noopener" title="${esc(x.title)}" style="background-image:${[x.thumb, x.thumb2].filter(Boolean).map((u) => `url('${esc(encodeURI(u).replace(/'/g, "%27"))}')`).join(",")}">
+    const yt = x.short ? (String(x.url).match(/\/shorts\/([\w-]{11})/) || [])[1] : null;
+    return `<a class="post${x.vertical ? " tall" : x.photo ? " photo" : ""}"${yt ? ` data-yt="${yt}"` : ""} href="${esc(x.url)}" target="_blank" rel="noopener" title="${esc(x.title)}" style="background-image:${[x.thumb, x.thumb2].filter(Boolean).map((u) => `url('${esc(encodeURI(u).replace(/'/g, "%27"))}')`).join(",")}">
       ${x.reel ? '<span class="tag-reel">Reel</span>' : ""}${x.photo ? "" : `<span class="play">${ui("play")}</span>`}
       <span class="stats">${pill("eye", x.views)}${pill("heart", x.likes)}${pill("chat", x.comments)}</span></a>`;
   };
@@ -393,6 +394,28 @@ function renderDetail() {
     : state.sel === "twitch"
     ? row("p", L("Derniers lives", "Latest streams"), posts)
     : row("p", L("Dernières publications", "Latest posts"), posts);
+  // Shorts YouTube : au survol, la vidéo se lance (muette, en boucle), comme sur YouTube. Seulement avec une souris.
+  if (matchMedia("(hover: hover) and (pointer: fine)").matches && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    $("pPosts").querySelectorAll(".post[data-yt]").forEach((el) => {
+      let timer = null, frame = null;
+      const stop = () => { clearTimeout(timer); frame?.remove(); frame = null; el.classList.remove("previewing"); };
+      el.addEventListener("mouseenter", () => {
+        timer = setTimeout(() => {
+          const id = el.dataset.yt;
+          frame = document.createElement("iframe");
+          frame.className = "preview";
+          frame.setAttribute("aria-hidden", "true");
+          frame.tabIndex = -1;
+          frame.allow = "autoplay; encrypted-media";
+          frame.src = `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&mute=1&controls=0&loop=1&playlist=${id}&playsinline=1&modestbranding=1&rel=0&disablekb=1&iv_load_policy=3`;
+          frame.addEventListener("load", () => setTimeout(() => el.classList.add("previewing"), 600));
+          el.prepend(frame);
+        }, 450);
+      });
+      el.addEventListener("mouseleave", stop);
+      el.addEventListener("blur", stop);
+    });
+  }
   // Photos Instagram : le cadre prend le format réel de la photo (carré, portrait 4:5, paysage), comme sur Instagram
   $("pPosts").querySelectorAll(".post.photo").forEach((el) => {
     const url = (el.style.backgroundImage.match(/url\(["']?(.*?)["']?\)/) || [])[1];
@@ -412,6 +435,43 @@ function renderDetail() {
   );
   renderChart();
 }
+
+/* La courbe se dessine de gauche à droite (avec son remplissage), au moment où elle arrive à l'écran */
+const DRAW_MS = 2000;
+const drawIn = {
+  id: "drawIn",
+  beforeInit(chart) {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    chart.$fx = { start: null };
+    const el = chart.canvas;
+    chart.$io = new IntersectionObserver((entries) => {
+      if (!entries.some((e) => e.isIntersecting) || chart.$fx.start != null) return;
+      chart.$fx.start = performance.now();
+      chart.$io.disconnect();
+      chart.draw();
+    }, { threshold: 0.35 });
+    chart.$io.observe(el);
+  },
+  beforeDatasetsDraw(chart) {
+    const fx = chart.$fx;
+    if (!fx || fx.done) return;
+    const a = chart.chartArea;
+    const t = fx.start == null ? 0 : Math.min(1, (performance.now() - fx.start) / DRAW_MS);
+    const eased = 1 - Math.pow(1 - t, 3); // démarre vite, ralentit à l'arrivée
+    const ctx = chart.ctx;
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(a.left - 6, 0, (a.right - a.left + 12) * eased, chart.height);
+    ctx.clip();
+    fx.clipped = true;
+    if (t >= 1) fx.done = true;
+    else if (fx.start != null) requestAnimationFrame(() => chart.draw());
+  },
+  afterDatasetsDraw(chart) {
+    if (chart.$fx?.clipped) { chart.ctx.restore(); chart.$fx.clipped = false; }
+  },
+  afterDestroy(chart) { chart.$io?.disconnect(); },
+};
 
 function renderChart() {
   const P = state.data?.platforms || {};
@@ -442,10 +502,11 @@ function renderChart() {
   if (state.chart) state.chart.destroy();
   state.chart = new Chart($("chart"), {
     type: "line",
+    plugins: [drawIn],
     data: { datasets: [{ data, borderColor: css("--ink"), backgroundColor: color + "88", fill: true, tension: 0.3, pointRadius: 0, pointHoverRadius: 4, borderWidth: 2.5 }] },
     options: {
       maintainAspectRatio: false,
-      animation: matchMedia("(prefers-reduced-motion: reduce)").matches ? false : { duration: 1100, easing: "easeOutQuart" },
+      animation: false, // le tracé est géré par le plugin drawIn
       interaction: { mode: "index", intersect: false },
       plugins: {
         legend: { display: false },
