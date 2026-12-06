@@ -251,7 +251,7 @@ function renderStats() {
   if (!list.includes(state.sel)) state.sel = list.slice().sort((a, b) => (P[b].metrics.followers || 0) - (P[a].metrics.followers || 0))[0] || null;
   const last = Math.max(0, ...list.map((p) => P[p].ts || 0));
   renderHighlights();
-  $("status").textContent = last ? L(`Dernier relevé : ${dateFR(last, { dateStyle: "long", timeStyle: "short" })}. Mise à jour automatique.`, `Last update: ${dateFR(last, { dateStyle: "long", timeStyle: "short" })}. Updated automatically.`) : "";
+  $("status").textContent = last ? L(`Chiffres mis à jour automatiquement, dernier relevé le ${dateFR(last, { dateStyle: "long" })}.`, `Figures update automatically, last checked ${dateFR(last, { dateStyle: "long" })}.`) : "";
   renderDetail();
 }
 
@@ -356,9 +356,11 @@ function renderDetail() {
   if (!p) return;
   const d = P[p], def = PF[p];
   const handleOf = (k) => (k === "discord" ? P[k].info.name : (P[k].info.handle || "").replace(/^@/, "")) || PF[k].label;
+  // Les onglets portent le nom de la plateforme (l'identifiant reste en infobulle et sous le titre du panneau)
+  const tabLabel = (k) => (k === "discord" && P[k].info.name ? `Discord ${P[k].info.name}` : PF[k].label);
 
   $("pftabs").innerHTML = list.map((k) =>
-    `<button type="button" role="tab" data-p="${k}" aria-selected="${k === p}" aria-controls="panel" title="${PF[k].label}">${icon(k)}${esc(handleOf(k))}</button>`).join("");
+    `<button type="button" role="tab" data-p="${k}" aria-selected="${k === p}" aria-controls="panel" title="${esc(handleOf(k))}">${icon(k)}${esc(tabLabel(k))}</button>`).join("");
   document.querySelectorAll("#pftabs button").forEach((b) =>
     b.addEventListener("click", () => { state.sel = b.dataset.p; state.picked = true; history.replaceState(null, "", `#${state.sel}`); renderDetail(); })
   );
@@ -370,17 +372,15 @@ function renderDetail() {
   $("pSync").innerHTML = d.manual
     ? L(`Chiffres déclarés${manualDate ? ` le ${esc(manualDate)}` : ""}`, `Self-reported figures${manualDate ? ` (${esc(manualDate)})` : ""}`)
     : d.ts
-      ? `${ui("check")}${L(`Synchronisé avec ${def.label} le ${esc(shortDate)}`, `Synced with ${def.label} on ${esc(shortDate)}`)}`
+      ? `${ui("check")}${L(`Chiffres ${def.label} officiels, au ${esc(shortDate)}`, `Official ${def.label} figures, as of ${esc(shortDate)}`)}`
       : L(`En attente de ${def.label}`, `Waiting for ${def.label}`);
-  $("pPeriod").textContent = d.manual
-    ? L("Synchronisation automatique bientôt disponible", "Automatic sync coming soon")
-    : L(`Données des ${PERIOD_TEXT[state.range]}${d.ts ? ` / Mis à jour le ${shortDate}` : ""}`, `Data from the ${PERIOD_TEXT[state.range]}${d.ts ? ` / Updated ${shortDate}` : ""}`);
+  $("pPeriod").textContent = d.manual ? "" : L(`Sur les ${PERIOD_TEXT[state.range]}`, `Over the ${PERIOD_TEXT[state.range]}`);
 
   // Bandeau vert quand ça progresse (uniquement des faits mesurés)
   const g = d.growth;
   $("pBanner").hidden = !(g && g.abs > 0);
   if (g && g.abs > 0) {
-    $("pBanner").innerHTML = `${ui("check")}<div><b>${L("En croissance", "Growing")}</b><br>${esc(handleOf(p))} ${L("a gagné", "gained")} <b>${signed(g.abs)} ${unitFor(def.unit, g.abs)}</b>${g.pct != null ? ` (+${pctText(g.pct)})` : ""} ${growthText(g)}.</div>`;
+    $("pBanner").innerHTML = `${ui("check")}<div><b>${signed(g.abs)} ${unitFor(def.unit, g.abs)}</b>${g.pct != null ? ` (+${pctText(g.pct)})` : ""} ${growthText(g)}</div>`;
   }
 
   // Chiffres manuels : pas de coche « vérifié » et pas de cases vides (pas d'historique)
