@@ -468,11 +468,11 @@ export const PLATFORMS = {
       try { await youtubeHistory(e, c.id, c.snippet.publishedAt); } catch (err) { console.error("youtube historique :", err.message); }
       let top = null;
       try { top = await youtubeTop(c.id, key); } catch (err) { console.error("youtube top :", err.message); }
-      let geo = null, geoError = null;
-      try { geo = await youtubeGeo(e, c.id); if (!geo) geoError = "aucune donnée"; } catch (err) { geoError = String(err.message).slice(0, 200); console.error("youtube pays :", err.message); }
+      let geo = null;
+      try { geo = await youtubeGeo(e, c.id); } catch (err) { console.error("youtube pays :", err.message); }
       return {
         top, geo,
-        info: { name: c.snippet.title, handle: c.snippet.customUrl || "", url: `https://www.youtube.com/channel/${c.id}`, exact: exact != null, geoError },
+        info: { name: c.snippet.title, handle: c.snippet.customUrl || "", url: `https://www.youtube.com/channel/${c.id}`, exact: exact != null },
         metrics,
         posts,
       };
@@ -631,7 +631,7 @@ export async function collectAll(env) {
       try {
         const r = await def.collect(env);
         await insertSnapshots(p, r.metrics, ts);
-        await kvSet(`status:${p}`, { ok: true, ts, info: r.info, metrics: r.metrics, posts: r.posts || [], top: r.top || null });
+        await kvSet(`status:${p}`, { ok: true, ts, info: r.info, metrics: r.metrics, posts: r.posts || [], top: r.top || null, geo: r.geo || null });
         results[p] = { ok: true, metrics: r.metrics };
       } catch (err) {
         const msg = String(err?.message || err);
