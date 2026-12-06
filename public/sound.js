@@ -3,7 +3,7 @@
 (() => {
   const isEN = typeof EN !== "undefined" && EN; // langue détectée par app.js
   const KEY = "mediakit-sound";
-  let enabled = localStorage.getItem(KEY) === "1";
+  let enabled = localStorage.getItem(KEY) !== "0"; // activés d'office : seul un choix explicite « coupé » les désactive
   let ctx = null, master = null;
 
   const ensure = () => {
@@ -149,7 +149,6 @@
     enabled = !enabled;
     localStorage.setItem(KEY, enabled ? "1" : "0");
     paint();
-    tip.hidden = true;
     if (enabled && ensure()) {
       setTimeout(SFX.on, 30);
       setTimeout(() => document.dispatchEvent(new Event("fx-replay")), 350); // l'intro se rejoue, avec les sons
@@ -157,21 +156,14 @@
   });
   bar.prepend(btn);
 
-  // Première visite : une bulle discrète invite à activer le son (les navigateurs interdisent de le lancer tout seul)
-  const tip = document.createElement("span");
-  tip.id = "sndTip";
-  tip.textContent = isEN ? "Turn on sound for the full experience" : "Active le son pour l'immersion";
-  tip.hidden = true;
-  bar.prepend(tip);
-  if (localStorage.getItem(KEY) === null) {
-    btn.classList.add("hint");
-    setTimeout(() => { if (!enabled) tip.hidden = false; }, 1400);
-    setTimeout(() => { tip.hidden = true; btn.classList.remove("hint"); }, 11000);
-  }
-
-  // Choix mémorisé : le navigateur n'autorise le son qu'après un premier geste du visiteur
+  // Sons actifs d'office : le navigateur n'autorise l'audio qu'après un premier geste (clic, touche).
+  // Dès ce geste, on réveille l'audio et l'intro se rejoue une fois pour qu'on entende les premiers sons.
   if (enabled) {
-    const wake = () => { ensure(); removeEventListener("pointerdown", wake, true); removeEventListener("keydown", wake, true); };
+    const wake = () => {
+      removeEventListener("pointerdown", wake, true);
+      removeEventListener("keydown", wake, true);
+      if (ensure()) setTimeout(() => document.dispatchEvent(new Event("fx-replay")), 150);
+    };
     addEventListener("pointerdown", wake, true);
     addEventListener("keydown", wake, true);
   }
