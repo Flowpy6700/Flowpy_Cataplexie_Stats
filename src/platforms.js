@@ -468,11 +468,11 @@ export const PLATFORMS = {
       try { await youtubeHistory(e, c.id, c.snippet.publishedAt); } catch (err) { console.error("youtube historique :", err.message); }
       let top = null;
       try { top = await youtubeTop(c.id, key); } catch (err) { console.error("youtube top :", err.message); }
-      let geo = null;
-      try { geo = await youtubeGeo(e, c.id); } catch (err) { console.error("youtube pays :", err.message); }
+      let geo = null, geoError = null;
+      try { geo = await youtubeGeo(e, c.id); if (!geo) geoError = "aucune donnée"; } catch (err) { geoError = String(err.message).slice(0, 200); console.error("youtube pays :", err.message); }
       return {
         top, geo,
-        info: { name: c.snippet.title, handle: c.snippet.customUrl || "", url: `https://www.youtube.com/channel/${c.id}`, exact: exact != null },
+        info: { name: c.snippet.title, handle: c.snippet.customUrl || "", url: `https://www.youtube.com/channel/${c.id}`, exact: exact != null, geoError },
         metrics,
         posts,
       };
