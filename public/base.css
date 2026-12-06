@@ -167,7 +167,7 @@ a.brand:hover .logo{transform:scale(1.04)}
 .charthead{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center;margin:34px 0 14px}
 .charthead h3{font-size:19px;font-weight:600}
 .seg{display:flex;flex-wrap:wrap;gap:4px}
-.seg button{padding:6px 12px;border-radius:6px;font-size:14px;font-weight:500;color:var(--muted)}
+.seg button{min-height:44px;min-width:44px;padding:6px 14px;border-radius:6px;font-size:14px;font-weight:500;color:var(--muted)}
 .seg button[aria-pressed="true"]{background:var(--ink);color:var(--on-ink)}
 .chartbox{padding:20px}
 .canvaswrap{position:relative;height:300px}
