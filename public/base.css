@@ -74,14 +74,14 @@ button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
 @media (max-width:860px){.hl{flex-basis:140px;padding:18px 18px}.hl:first-child{padding:26px 22px}}
 .hl span{text-wrap:balance}
 .hl:first-child span{flex-basis:30ch;max-width:30ch}
-/* Effet néon très léger : un contour fin, peu lumineux, dont l'intensité varie à peine (aucune lueur autour) */
-.hl:first-child b{-webkit-text-stroke:1px rgba(var(--glow2),.3);paint-order:stroke fill;text-shadow:none}
+/* Effet néon mesuré : contour fin visible et petite lueur serrée, qui varie doucement (rien de large ni d'éblouissant) */
+.hl:first-child b{-webkit-text-stroke:1px rgba(var(--glow2),.55);paint-order:stroke fill;text-shadow:0 0 4px rgba(var(--glow2),.2)}
 @media (prefers-reduced-motion:no-preference){
-  .hl:first-child b{animation:neonBreath 5s ease-in-out infinite}
+  .hl:first-child b{animation:neonBreath 4.5s ease-in-out infinite}
 }
 @keyframes neonBreath{
-  0%,100%{-webkit-text-stroke-color:rgba(var(--glow2),.18)}
-  50%{-webkit-text-stroke-color:rgba(var(--glow2),.5)}}
+  0%,100%{-webkit-text-stroke-color:rgba(var(--glow2),.4);text-shadow:0 0 3px rgba(var(--glow2),.12)}
+  50%{-webkit-text-stroke-color:rgba(var(--glow2),.8);text-shadow:0 0 6px rgba(var(--glow2),.3)}}
 
 /* À propos */
 .about{max-width:64ch;margin:0 0 22px}
