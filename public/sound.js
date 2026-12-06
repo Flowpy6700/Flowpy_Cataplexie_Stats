@@ -81,15 +81,17 @@
     swish() { whoosh({ dur: 0.28, from: 500, to: 2400, vol: 0.05 }); },
     click() { tone({ freq: 620, to: 300, dur: 0.09, vol: 0.07 }); },
     hover() { tone({ freq: 880, dur: 0.035, vol: 0.02 }); },
-    // Connexion à un salon vocal : trois notes douces qui montent, avec un petit écho (sonorité proche de « rejoindre un salon vocal »)
+    // Connexion à un salon vocal : trois notes « pincées » courtes et rondes, qui montent par quartes (mi - la - ré),
+    // avec une attaque brillante et un écho léger, dans l'esprit du son de connexion à un salon vocal
     discord() {
-      const notes = [587, 740, 988]; // ré, fa# , si
+      const notes = [659, 880, 1175];
       notes.forEach((f, i) => {
-        tone({ freq: f, dur: 0.16, vol: 0.075, at: i * 0.085 });
-        tone({ freq: f * 2, dur: 0.12, vol: 0.02, at: i * 0.085 });
-        tone({ freq: f, dur: 0.2, vol: 0.025, at: i * 0.085 + 0.14 }); // écho
+        const at = i * 0.075;
+        tone({ freq: f, dur: 0.13, vol: 0.09, at });                          // corps de la note
+        tone({ freq: f * 2, dur: 0.045, vol: 0.03, type: "triangle", at });    // brillance de l'attaque
+        tone({ freq: f, dur: 0.16, vol: 0.03, at: at + 0.12 });                // écho
       });
-      tone({ freq: 1976, dur: 0.35, vol: 0.02, at: 0.27 });
+      tone({ freq: 1760, dur: 0.28, vol: 0.022, at: 0.2 });                    // petite résonance finale
     },
     on() { tone({ freq: 523, dur: 0.12, vol: 0.06 }); tone({ freq: 784, dur: 0.16, vol: 0.06, at: 0.09 }); },
   };
