@@ -396,6 +396,7 @@ function renderDetail() {
     : row("p", L("Dernières publications", "Latest posts"), posts);
   // Shorts YouTube : au survol, la vidéo se lance en boucle, comme sur YouTube. Avec le son si le visiteur l'a activé
   // (bouton haut-parleur), sinon muette. Seulement avec une souris.
+  const PREVIEW_VOLUME = 20; // sur 100
   if (matchMedia("(hover: hover) and (pointer: fine)").matches && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
     $("pPosts").querySelectorAll(".post[data-yt]").forEach((el) => {
       let timer = null, guard = null, frame = null;
@@ -412,7 +413,13 @@ function renderDetail() {
           frame.allow = "autoplay; encrypted-media";
           frame.src = url(id, !withSound);
           // On n'affiche l'aperçu qu'une fois la lecture réellement démarrée (le lecteur le signale)
-          frame.addEventListener("load", () => frame?.contentWindow?.postMessage(JSON.stringify({ event: "listening", id: 1, channel: "widget" }), "*"));
+          frame.addEventListener("load", () => {
+            const w = frame?.contentWindow;
+            if (!w) return;
+            w.postMessage(JSON.stringify({ event: "listening", id: 1, channel: "widget" }), "*");
+            // Volume d'aperçu discret (les vidéos sont mixées fort) : réglé à plusieurs reprises le temps que le lecteur démarre
+            [0, 400, 1000, 2000].forEach((d) => setTimeout(() => frame?.contentWindow?.postMessage(JSON.stringify({ event: "command", func: "setVolume", args: [PREVIEW_VOLUME] }), "*"), d));
+          });
           el.prepend(frame);
           // Si le navigateur refuse le son, on relance la même vidéo en muet
           if (withSound) guard = setTimeout(() => { if (frame && !el.classList.contains("previewing")) frame.src = url(id, true); }, 2500);
