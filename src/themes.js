@@ -19,6 +19,17 @@ const PALETTES = [
   { id: "cassette-vhs", name: "Cassette VHS", mood: "Sépia, rouge brique et vert-de-gris : vieille cassette d'horreur.", bg: "#221B16", sf: "#2E251E", ink: "#F1E6D0", a: "#C8553D", b: "#7FB3AB", f: "Chakra Petch", ideal: "Très rétro, une vraie personnalité." },
   { id: "jaune-danger", name: "Jaune danger", mood: "Noir et jaune d'avertissement, comme un ruban de scène de crime.", bg: "#0F0E0B", sf: "#1B1913", ink: "#F6F2EF", a: "#F2D24B", b: "#EE6A60", f: "Barlow Condensed", ideal: "Contraste maximal, à doser." },
   { id: "marecage", name: "Marécage", mood: "Vert poison sur noir-vert : la carte surprise.", bg: "#0D1410", sf: "#16221A", ink: "#EAF3EA", a: "#7BC96F", b: "#D7C96B", f: "Space Grotesk", ideal: "La plus éloignée de tes couleurs actuelles." },
+  // Pistes bleues
+  { id: "nuit-spider", name: "Nuit Spider", blue: true, mood: "Bleu nuit profond et rouge vif : le duo de ta bannière, mais avec le bleu en vedette.", bg: "#0B1220", sf: "#141D31", ink: "#F1F4F9", a: "#E23B33", b: "#5AA9E6", f: "Anton", ideal: "Garde le rouge de ta chaîne en le calmant avec du bleu." },
+  { id: "neon-electrique", name: "Néon électrique", blue: true, mood: "Bleu électrique et cyan sur noir bleuté : l'ambiance jeu vidéo et néons.", bg: "#0A0F1F", sf: "#121A33", ink: "#EAF1FF", a: "#3D7BFF", b: "#6FE7FF", f: "Orbitron", ideal: "Très gaming, énergique. S'éloigne de l'horreur." },
+  { id: "fantome", name: "Fantôme", blue: true, mood: "Cyan spectral et blanc froid sur noir-bleu : brouillard, apparitions, nuit glacée.", bg: "#0B161A", sf: "#13242A", ink: "#E8F4F6", a: "#4FC3F7", b: "#E6D98A", f: "Oswald", ideal: "Colle à l'horreur diffuse (fantômes, brume) avec un bleu très présent." },
+  { id: "glacier", name: "Glacier", blue: true, mood: "Version claire : blanc bleuté, encre marine, bleu franc et une touche de rouge.", bg: "#EAF2F8", sf: "#D7E5F0", ink: "#0F1B2A", a: "#1F6FD1", b: "#B33A32", f: "Space Grotesk", ideal: "Claire, nette et pro. Le bleu rassure, le rouge rappelle l'horreur." },
+  { id: "roi-ambre", name: "Roi & ambre", blue: true, mood: "Bleu roi profond et orange ambre : le contraste le plus chaleureux autour du bleu.", bg: "#0E1D45", sf: "#16295C", ink: "#F3F6FD", a: "#FF8A2B", b: "#8FB8FF", f: "Archivo Black", ideal: "Bleu très présent, orange très lisible. Dynamique sans être agressive." },
+  { id: "indigo-rose", name: "Indigo & rose", blue: true, mood: "Indigo cinéma et rose vif : le pont entre ton rose actuel et le bleu.", bg: "#14122B", sf: "#1F1C42", ink: "#F2F0FF", a: "#FF6B9A", b: "#8C9BFF", f: "Syne", ideal: "Garde ton identité rose tout en passant au bleu sombre." },
+  { id: "acier-taxi", name: "Acier & taxi", blue: true, mood: "Bleu acier froid et jaune taxi : la rue la nuit, comme sur ta miniature.", bg: "#121A22", sf: "#1B2733", ink: "#EEF3F8", a: "#5B9BD5", b: "#F2C230", f: "Barlow Condensed", ideal: "Urbaine et sobre, avec un jaune de ta miniature en rappel." },
+  { id: "petrole-corail", name: "Pétrole & corail", blue: true, mood: "Bleu pétrole profond et corail : chaud et froid, très contrastés.", bg: "#0A1F24", sf: "#11303A", ink: "#EAF6F7", a: "#FF6F59", b: "#4FB3BF", f: "Unbounded", ideal: "Originale, moderne. Le corail attire l'œil sur les boutons." },
+  { id: "minuit-sobre", name: "Minuit sobre", blue: true, mood: "Bleu minuit, blanc os et un bleu clair doux : l'option la plus discrète.", bg: "#0B1626", sf: "#13233A", ink: "#F2F4F7", a: "#8FB8FF", b: "#D9E2F0", f: "DM Serif Display", ideal: "Élégante et très pro, mais la moins « horreur »." },
+  { id: "crepuscule", name: "Crépuscule", blue: true, mood: "Bleu indigo virant au violet, avec une lueur orange : l'heure entre chien et loup.", bg: "#101436", sf: "#1A2050", ink: "#F1F2FF", a: "#7A8CFF", b: "#FFB86B", f: "Chakra Petch", ideal: "Mystérieuse, cinématographique. Bleu et orange en équilibre." },
 ];
 
 const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
@@ -52,7 +63,7 @@ function build(p) {
 }
 
 export const THEMES = PALETTES.map((p) => ({
-  id: p.id, name: p.name, base: !!p.base, mood: p.mood, ideal: p.ideal, font: p.f,
+  id: p.id, name: p.name, base: !!p.base, blue: !!p.blue, mood: p.mood, ideal: p.ideal, font: p.f,
   palette: { bg: p.bg, sf: p.sf, ink: p.ink, a: p.a, b: p.b },
   vars: build(p),
 }));
@@ -67,7 +78,7 @@ export function themeHead(theme) {
   if (theme.font) v["font-display"] = `"${theme.font}",var(--font)`;
   const css = Object.entries(v).map(([k, val]) => `--${k}:${esc(val)}`).join(";");
   const font = theme.font
-    ? `<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=${esc(theme.font).replace(/ /g, "+")}${/Condensed|Chakra|Oswald|Syne|Unbounded|Space/.test(theme.font) ? ":wght@600;700" : ""}&display=swap">\n`
+    ? `<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=${esc(theme.font).replace(/ /g, "+")}${/Condensed|Chakra|Oswald|Syne|Unbounded|Space|Orbitron/.test(theme.font) ? ":wght@600;700" : ""}&display=swap">\n`
     : "";
   return `${font}<style id="theme">:root{${css}}</style>`;
 }

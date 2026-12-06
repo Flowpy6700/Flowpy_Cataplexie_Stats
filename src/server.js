@@ -216,7 +216,7 @@ iframe{width:100%;border:2px solid #16142A;border-radius:12px;background:#fff;he
 @media (max-width:860px){.cols{grid-template-columns:1fr}}</style>`;
   const head = `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Thèmes de couleurs</title>${style}`;
   const nav = `<div class="top"><a class="b" href="/admin?key=${key}">← Admin</a><a class="b" href="/admin/themes?key=${key}">Tous les thèmes</a><button class="b" type="button" id="mob">Voir en taille téléphone</button></div>`;
-  const fonts = THEMES.filter((t) => t.font).map((t) => `<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=${t.font.replace(/ /g, "+")}${/Condensed|Chakra|Oswald|Syne|Unbounded|Space/.test(t.font) ? ":wght@600;700" : ""}&display=swap">`).join("") + '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700&display=swap">';
+  const fonts = THEMES.filter((t) => t.font).map((t) => `<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=${t.font.replace(/ /g, "+")}${/Condensed|Chakra|Oswald|Syne|Unbounded|Space|Orbitron/.test(t.font) ? ":wght@600;700" : ""}&display=swap">`).join("") + '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700&display=swap">';
   if (cmp.length === 2) {
     const body = `<main>${nav}<h1>Comparer</h1><p class="sub">Le vrai site, côte à côte, avec chaque thème. Fais défiler les deux pour comparer les blocs.</p>
 <div class="cols">${cmp.map((t) => `<div class="col"><h2>${t.name}${t.id === current ? ' <em class="ok">appliqué sur le site</em>' : ""}
