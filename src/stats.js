@@ -28,7 +28,7 @@ export async function getStats(rangeKey) {
     (p.series[r.metric] ??= []).push([r.t, r.v]);
   }
   for (const a of aggs) {
-    (platforms[a.platform] ??= blank()).agg[a.metric] = { avg: a.avg, max: a.max, since: a.first > since + 2 * 86400 ? a.first : null };
+    (platforms[a.platform] ??= blank()).agg[a.metric] = { avg: a.avg, min: a.min, max: a.max, since: a.first > since + 2 * 86400 ? a.first : null };
   }
   // Au-delà de 24 h, la courbe des abonnés vient de l'historique de chaque plateforme quand il existe
   // (YouTube Analytics, dates de follow Twitch, arrivées Discord, 30 derniers jours Instagram) :

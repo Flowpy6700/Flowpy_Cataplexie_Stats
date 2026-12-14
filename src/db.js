@@ -71,14 +71,34 @@ export async function series(since, bucket) {
   return rows.map((r) => ({ platform: r.platform, metric: r.metric, t: Number(r.t), v: Number(r.v) }));
 }
 
-// Moyenne et maximum de chaque métrique sur la période (ex. pic de membres en ligne)
+// Moyenne, minimum et maximum de chaque métrique sur la période (ex. pic de membres en ligne).
+// Pour un compteur qui ne fait que monter (messages, minutes en vocal), max − min = ce qui a été gagné sur la période.
 export async function aggregates(since) {
   const { rows } = await q(
-    `SELECT platform, metric, AVG(value) AS avg, MAX(value) AS max, MIN(ts) AS first
+    `SELECT platform, metric, AVG(value) AS avg, MIN(value) AS min, MAX(value) AS max, MIN(ts) AS first
      FROM mediakit_snapshots WHERE ts >= $1 GROUP BY platform, metric`,
     [since]
   );
-  return rows.map((r) => ({ platform: r.platform, metric: r.metric, avg: Number(r.avg), max: Number(r.max), first: Number(r.first) }));
+  return rows.map((r) => ({ platform: r.platform, metric: r.metric, avg: Number(r.avg), min: Number(r.min), max: Number(r.max), first: Number(r.first) }));
+}
+
+/* Activité du serveur Discord, lue (sans rien écrire) dans la table « Member » du bot AFK TV.
+   statMessagesSent : messages envoyés par chaque membre. statVoiceSeconds : malgré son nom, le bot y ajoute
+   des MINUTES passées en vocal (voiceStateUpdate.ts). Renvoie null si la table n'existe pas. */
+export async function discordActivity(guildId) {
+  try {
+    const { rows } = await q(
+      `SELECT COALESCE(SUM("statMessagesSent"), 0) AS messages, COALESCE(SUM("statVoiceSeconds"), 0) AS voice_minutes,
+              COUNT(*) FILTER (WHERE "lastActivityDate" >= NOW() - INTERVAL '30 days') AS active_30d
+       FROM "Member" WHERE "guildId" = $1`,
+      [guildId]
+    );
+    const r = rows[0];
+    return { messages: Number(r.messages), voice_hours: Math.round(Number(r.voice_minutes) / 6) / 10, active_30d: Number(r.active_30d) };
+  } catch (err) {
+    console.error("discord activité (table Member du bot) :", err.message);
+    return null;
+  }
 }
 
 // fetch + JSON, avec un message d'erreur lisible qui ne contient jamais l'URL complète (donc jamais de token)

@@ -1,4 +1,4 @@
-import { now, kvGet, kvSet, getJSON, insertSnapshots } from "./db.js";
+import { now, kvGet, kvSet, getJSON, insertSnapshots, discordActivity } from "./db.js";
 
 /* ---------- Twitch : token d'application (client credentials), renouvelé tout seul ---------- */
 async function twitchToken(env) {
@@ -592,13 +592,8 @@ export const PLATFORMS = {
       const opts = { headers: { Authorization: `Bot ${e.DISCORD_TOKEN}`, "User-Agent": "DiscordBot (mediakit, 1.0)" } };
       const g = await getJSON(`${base}?with_counts=true`, opts);
       try { await discordHistory(base, opts); } catch (err) { console.error("discord historique :", err.message); }
-      // Les salons sont un bonus : si le bot ne peut pas les lire, le reste s'affiche quand même
-      let text = null, voice = null;
-      try {
-        const channels = await getJSON(`${base}/channels`, opts);
-        text = channels.filter((c) => [0, 5, 15, 16].includes(c.type)).length; // texte, annonces, forums, médias
-        voice = channels.filter((c) => [2, 13].includes(c.type)).length;      // vocaux, conférences
-      } catch { /* permissions insuffisantes */ }
+      // Messages et heures en vocal : compteurs du bot AFK TV, dans la même base
+      const act = await discordActivity(e.DISCORD_GUILD_ID);
       return {
         info: {
           name: g.name, handle: "", url: "",
@@ -611,10 +606,9 @@ export const PLATFORMS = {
           followers: g.approximate_member_count,
           online: g.approximate_presence_count,
           boosts: g.premium_subscription_count ?? null,
-          text_channels: text,
-          voice_channels: voice,
-          roles: g.roles?.length ?? null,
-          emojis: g.emojis?.length ?? null,
+          messages: act?.messages ?? null,
+          voice_hours: act?.voice_hours ?? null,
+          active_30d: act?.active_30d ?? null,
         },
       };
     },

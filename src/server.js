@@ -120,7 +120,7 @@ async function contact(req, res) {
   const ip = String(req.headers["x-forwarded-for"] || req.socket.remoteAddress || "").split(",")[0].trim();
   const hits = (recent.get(ip) || []).filter((t) => now() - t < 3600);
   if (hits.length >= MAX_PER_HOUR)
-    return json(res, { error: T("Trop de messages envoyés. Réessaie dans une heure, ou écris-moi par e-mail.", "Too many messages sent. Try again in an hour, or email me.") }, 0, 429);
+    return json(res, { error: T("Trop de messages envoyés. Réessayez dans une heure, ou écrivez à Flowpy par e-mail.", "Too many messages sent. Try again in an hour, or email Flowpy.") }, 0, 429);
   recent.set(ip, [...hits, now()]);
   await insertMessage(m);
   notifyDiscord(m).catch((e) => console.error("discord:", e.message));

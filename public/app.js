@@ -172,7 +172,7 @@ function renderHighlights() {
   if (!p) return;
   const items = ((EN && p.highlights_en?.length) ? p.highlights_en : p.highlights || []).map(([v, l]) => [v, l]);
   const bestShort = state.data?.platforms?.youtube?.top?.shorts?.[0];
-  if (bestShort?.views) items.push([num(bestShort.views), L(`vues sur « ${bestShort.title.replace(/\s*\p{Extended_Pictographic}.*$/u, "").trim()} », mon meilleur Short`, `views on "${bestShort.title.replace(/\s*\p{Extended_Pictographic}.*$/u, "").trim()}", my best Short`)]);
+  if (bestShort?.views) items.push([num(bestShort.views), L(`vues sur « ${bestShort.title.replace(/\s*\p{Extended_Pictographic}.*$/u, "").trim()} », son meilleur Short`, `views on "${bestShort.title.replace(/\s*\p{Extended_Pictographic}.*$/u, "").trim()}", his best Short`)]);
   $("highlights").hidden = !items.length;
   $("highlights").innerHTML = items.slice(0, 4).map(([v, l]) => `<div class="hl"><b>${esc(v)}</b><span>${esc(l)}</span></div>`).join("");
 }
@@ -260,30 +260,33 @@ const tile = (icn, label, value, { sub = "", delta = null, meter = null, extra =
 
 function groupsFor(p, d) {
   const m = d.metrics, a = d.agg || {}, g = d.growth, r = growthText(g);
+  // Chaque tuile a une ligne d'explication pour un lecteur qui ne connaît pas la plateforme
   const followers = tile("people", PF[p].unit, num(m.followers), {
     delta: g?.pct != null && g.abs !== 0 ? `${g.abs > 0 ? "+" : "−"}${pctText(Math.abs(g.pct))} ${r}` : null,
+    sub: L(`personnes abonnées au compte ${PF[p].label}`, `people following the ${PF[p].label} account`),
   });
-  const gained = tile("trend", L("Nouveaux " + PF[p].unit, "New " + PF[p].unit), g ? signed(g.abs) : "—", { sub: r });
+  const gained = tile("trend", L("Nouveaux " + PF[p].unit, "New " + PF[p].unit), g ? signed(g.abs) : "—", { sub: L(`gagnés ${r}, départs déduits`, `gained ${r}, minus those who left`) });
   const per = (total, count) => (total != null && count ? total / count : null);
 
-  const ENG = L("(j'aime + commentaires) / vues", "(likes + comments) / views");
   const SUMMARY = L("Résumé", "Overview");
   const recent = (m.avg_views != null) && [
-    tile("eye", L("Vues moyennes", "Average views"), num(m.avg_views), { sub: L("10 dernières vidéos", "last 10 videos") }),
-    ...(m.avg_likes != null ? [tile("heart", L("J'aime moyens", "Average likes"), num(m.avg_likes), { sub: L("par vidéo", "per video") })] : []),
-    ...(m.engagement != null ? [tile("smile", L("Taux d'engagement", "Engagement rate"), pctText(m.engagement), { sub: ENG })] : []),
+    tile("eye", L("Vues moyennes", "Average views"), num(m.avg_views), { sub: L("par vidéo, sur ses 10 dernières vidéos", "per video, over the last 10 videos") }),
+    ...(m.avg_likes != null ? [tile("heart", L("J'aime moyens", "Average likes"), num(m.avg_likes), { sub: L("par vidéo, sur ses 10 dernières vidéos", "per video, over the last 10 videos") })] : []),
+    ...(m.engagement != null ? [tile("smile", L("Taux d'engagement", "Engagement rate"), pctText(m.engagement), { sub: L("part des spectateurs qui aiment ou commentent", "share of viewers who like or comment") })] : []),
   ];
   // YouTube : les records de la chaîne plutôt que des moyennes sur 10 vidéos (trop variables)
   const tv = d.top?.videos?.[0], ts = d.top?.shorts?.[0];
   const records = [
-    ...(tv ? [tile("star", L("Meilleure vidéo", "Best video"), num(tv.views), { sub: tv.title })] : []),
-    ...(ts ? [tile("star", L("Meilleur Short", "Best Short"), num(ts.views), { sub: ts.title })] : []),
-    ...(m.engagement != null ? [tile("smile", L("Taux d'engagement", "Engagement rate"), pctText(m.engagement), { sub: L("vidéos récentes, (j'aime + commentaires) / vues", "recent videos, (likes + comments) / views") })] : []),
+    ...(tv ? [tile("star", L("Meilleure vidéo", "Best video"), num(tv.views), { sub: L(`vues sur « ${tv.title} »`, `views on "${tv.title}"`) })] : []),
+    ...(ts ? [tile("star", L("Meilleur Short", "Best Short"), num(ts.views), { sub: L(`vues sur « ${ts.title} »`, `views on "${ts.title}"`) })] : []),
+    ...(m.engagement != null ? [tile("smile", L("Taux d'engagement", "Engagement rate"), pctText(m.engagement), { sub: L("part des spectateurs qui aiment ou commentent ses vidéos récentes", "share of viewers who like or comment on recent videos") })] : []),
   ];
   if (p === "youtube") return [
     [SUMMARY, [
-      followers, gained, tile("eye", L("Vues totales", "Total views"), num(m.views)),
-      tile("play", L("Vidéos", "Videos"), num(m.videos)), tile("eye", L("Vues par vidéo", "Views per video"), num(per(m.views, m.videos)), { sub: L("depuis la création", "all time") }),
+      followers, gained,
+      tile("eye", L("Vues totales", "Total views"), num(m.views), { sub: L("toutes ses vidéos et Shorts, depuis la création", "all videos and Shorts, all time") }),
+      tile("play", L("Vidéos", "Videos"), num(m.videos), { sub: L("vidéos et Shorts publiés sur la chaîne", "videos and Shorts published") }),
+      tile("eye", L("Vues par vidéo", "Views per video"), num(per(m.views, m.videos)), { sub: L("vues totales divisées par le nombre de vidéos", "total views divided by number of videos") }),
     ]],
     ...(records.length ? [[L("Records", "Best performances"), records]] : recent ? [[L("Vidéos récentes", "Recent videos"), recent]] : []),
   ];
@@ -292,49 +295,52 @@ function groupsFor(p, d) {
     return [
       [SUMMARY, [followers, gained]],
       ["Live", [
-        tile("play", L("Statut", "Status"), l?.live ? L("En live", "Live now") : L("Hors ligne", "Offline"), { extra: l?.live && l.title ? `<div class="sub">${esc(l.title)}${l.game ? " · " + esc(l.game) : ""}</div>` : "" }),
-        tile("people", L("Spectateurs actuels", "Current viewers"), l?.live ? num(l.viewers) : "0"),
-        tile("people", L("Pic de spectateurs", "Peak viewers"), num(a.viewers?.max), { sub: aggText(a.viewers) }),
+        tile("play", L("Statut", "Status"), l?.live ? L("En live", "Live now") : L("Hors ligne", "Offline"), { extra: l?.live && l.title ? `<div class="sub">${esc(l.title)}${l.game ? " · " + esc(l.game) : ""}</div>` : `<div class="sub">${esc(L("s'il est en direct en ce moment", "whether he is streaming right now"))}</div>` }),
+        tile("people", L("Spectateurs actuels", "Current viewers"), l?.live ? num(l.viewers) : "0", { sub: L("personnes qui regardent le live en ce moment", "people watching the stream right now") }),
+        tile("people", L("Pic de spectateurs", "Peak viewers"), num(a.viewers?.max), { sub: L(`le plus de spectateurs en même temps, ${aggText(a.viewers)}`, `most viewers at once, ${aggText(a.viewers)}`) }),
       ]],
-      ...(m.avg_views != null ? [[L("Rediffusions", "Past broadcasts"), [tile("eye", L("Vues moyennes", "Average views"), num(m.avg_views), { sub: L(`${d.posts?.length || 10} derniers lives`, `last ${d.posts?.length || 10} streams`) })]]] : []),
+      ...(m.avg_views != null ? [[L("Rediffusions", "Past broadcasts"), [tile("eye", L("Vues moyennes", "Average views"), num(m.avg_views), { sub: L(`vues par rediffusion, sur ses ${d.posts?.length || 10} derniers lives`, `views per replay, last ${d.posts?.length || 10} streams`) })]]] : []),
     ];
   }
   if (p === "tiktok") return [
     [SUMMARY, [
-      followers, gained, tile("heart", L("J'aime", "Likes"), num(m.likes)),
-      tile("play", L("Vidéos", "Videos"), num(m.videos)), tile("heart", L("J'aime par vidéo", "Likes per video"), num(per(m.likes, m.videos)), { sub: L("depuis la création", "all time") }),
+      followers, gained,
+      tile("heart", L("J'aime", "Likes"), num(m.likes), { sub: L("j'aime reçus sur toutes ses vidéos", "likes received across all videos") }),
+      tile("play", L("Vidéos", "Videos"), num(m.videos), { sub: L("vidéos publiées sur le compte", "videos published") }),
+      tile("heart", L("J'aime par vidéo", "Likes per video"), num(per(m.likes, m.videos)), { sub: L("j'aime totaux divisés par le nombre de vidéos", "total likes divided by number of videos") }),
     ]],
     ...(recent ? [[L("Vidéos récentes", "Recent videos"), recent]] : []),
   ];
   if (p === "instagram") return [
-    [SUMMARY, [followers, gained, tile("play", L("Publications", "Posts"), num(m.posts))]],
+    [SUMMARY, [followers, gained, tile("play", L("Publications", "Posts"), num(m.posts), { sub: L("posts et Reels publiés sur le compte", "posts and Reels published") })]],
     ...(m.avg_likes != null ? [[L("Publications récentes", "Recent posts"), [
-      tile("heart", L("J'aime moyens", "Average likes"), num(m.avg_likes), { sub: L("10 derniers posts et 10 derniers Reels", "last 10 posts and 10 Reels") }),
-      ...(m.avg_comments != null ? [tile("chat", L("Commentaires moyens", "Average comments"), num(m.avg_comments), { sub: L("par publication", "per post") })] : []),
-      ...(m.engagement != null ? [tile("smile", L("Taux d'engagement", "Engagement rate"), pctText(m.engagement), { sub: L("(j'aime + commentaires) / abonnés", "(likes + comments) / followers") })] : []),
+      tile("heart", L("J'aime moyens", "Average likes"), num(m.avg_likes), { sub: L("par publication, sur ses 10 derniers posts et 10 derniers Reels", "per post, over the last 10 posts and 10 Reels") }),
+      ...(m.avg_comments != null ? [tile("chat", L("Commentaires moyens", "Average comments"), num(m.avg_comments), { sub: L("par publication récente", "per recent post") })] : []),
+      ...(m.engagement != null ? [tile("smile", L("Taux d'engagement", "Engagement rate"), pctText(m.engagement), { sub: L("part des abonnés qui aiment ou commentent", "share of followers who like or comment") })] : []),
     ]]] : []),
   ];
   if (p === "discord") {
     const presence = m.followers ? (m.online / m.followers) * 100 : null;
     const created = d.info.created;
+    // Compteurs qui ne font que monter : ce qui a été gagné sur la période = dernier relevé − premier relevé
+    const gainOn = (k) => (state.range !== "all" && a[k] && a[k].max > a[k].min ? `+${full.format(Math.round(a[k].max - a[k].min))} ${aggText(a[k])}` : null);
     return [
       [SUMMARY, [
-        followers,
-        tile("smile", L("En ligne", "Online"), num(m.online), { sub: L("en ce moment", "right now") }),
-        tile("smile", L("Taux de présence", "Presence rate"), presence == null ? "—" : pctText(presence), { meter: presence }),
+        { ...followers, sub: L("personnes inscrites sur le serveur Discord AFK TV", "people who joined the AFK TV Discord server") },
+        tile("smile", L("En ligne", "Online"), num(m.online), { sub: L("membres connectés à Discord en ce moment", "members connected to Discord right now") }),
+        tile("smile", L("Taux de présence", "Presence rate"), presence == null ? "—" : pctText(presence), { meter: presence, sub: L("part des membres connectés en ce moment", "share of members online right now") }),
       ]],
       [L("Activité", "Activity"), [
-        tile("trend", L("Pic en ligne", "Peak online"), num(a.online?.max), { sub: aggText(a.online) }),
-        tile("people", L("Moyenne en ligne", "Average online"), num(a.online?.avg), { sub: aggText(a.online) }),
+        ...(m.messages != null ? [tile("chat", L("Messages envoyés", "Messages sent"), num(m.messages), { delta: gainOn("messages"), sub: L("messages écrits par les membres sur le serveur", "messages written by members on the server") })] : []),
+        ...(m.voice_hours != null ? [tile("mic", L("Heures en vocal", "Hours in voice chat"), num(m.voice_hours), { delta: gainOn("voice_hours"), sub: L("temps passé par les membres à discuter en vocal", "time members spent talking in voice channels") })] : []),
+        ...(m.active_30d != null ? [tile("people", L("Membres actifs", "Active members"), num(m.active_30d), { sub: L("membres qui ont écrit ou parlé ces 30 derniers jours", "members who wrote or talked in the last 30 days") })] : []),
+        tile("trend", L("Pic de connectés", "Peak online"), num(a.online?.max), { sub: L(`le plus de membres connectés en même temps, ${aggText(a.online)}`, `most members online at once, ${aggText(a.online)}`) }),
+        tile("people", L("Connectés en moyenne", "Average online"), num(a.online?.avg), { sub: L(`membres connectés à un instant donné, en moyenne ${aggText(a.online)}`, `members online at any given time, on average ${aggText(a.online)}`) }),
         gained,
       ]],
-      [L("Serveur", "Server"), [
-        tile("star", "Boosts", num(m.boosts), { sub: L(`niveau ${d.info.boost_tier ?? 0}`, `level ${d.info.boost_tier ?? 0}`) }),
-        tile("chat", L("Salons textuels", "Text channels"), num(m.text_channels)),
-        tile("mic", L("Salons vocaux", "Voice channels"), num(m.voice_channels)),
-        tile("tag", L("Rôles", "Roles"), num(m.roles)),
-        tile("smile", L("Émojis", "Emojis"), num(m.emojis)),
-        tile("clock", L("Créé le", "Created"), created ? dateFR(created, { day: "numeric", month: "short", year: "numeric" }) : "—"),
+      [L("Soutien", "Support"), [
+        tile("star", "Boosts", num(m.boosts), { sub: L(`abonnements payés par des membres pour soutenir le serveur (niveau ${d.info.boost_tier ?? 0})`, `paid subscriptions members use to support the server (level ${d.info.boost_tier ?? 0})`) }),
+        tile("clock", L("Créé le", "Created"), created ? dateFR(created, { day: "numeric", month: "short", year: "numeric" }) : "—", { sub: L("date d'ouverture du serveur", "date the server opened") }),
       ]],
     ];
   }
@@ -662,7 +668,7 @@ form.addEventListener("submit", async (e) => {
     const bad = form.querySelector(":invalid");
     bad?.focus();
     return fail(bad?.type === "email" && bad.value ? L("Cette adresse e-mail n'a pas l'air valide.", "That email address doesn't look valid.")
-      : L("Merci de remplir ton nom, ton e-mail et les détails du projet.", "Please fill in your name, email and project details."));
+      : L("Merci de remplir votre nom, votre e-mail et les détails du projet.", "Please fill in your name, email and project details."));
   }
   const btn = $("cfSend"); btn.disabled = true;
   try {
@@ -673,10 +679,10 @@ form.addEventListener("submit", async (e) => {
     const j = await r.json().catch(() => ({}));
     if (!r.ok) return fail(j.error || L("L'envoi a échoué, réessaie dans un instant.", "Sending failed, please try again in a moment."));
     form.reset(); $("cfCount").textContent = "0";
-    msg.textContent = L("Merci, ton message est bien arrivé ! Je te réponds par e-mail.", "Thanks, your message was received! I'll reply by email.");
+    msg.textContent = L("Merci, votre message est bien arrivé ! Flowpy vous répond par e-mail.", "Thanks, your message was received! Flowpy will reply by email.");
     msg.className = "mmsg ok";
   } catch {
-    fail(L("Pas de connexion. Réessaie, ou écris-moi directement par e-mail.", "No connection. Try again, or email me directly."));
+    fail(L("Pas de connexion. Réessayez, ou écrivez directement à Flowpy par e-mail.", "No connection. Try again, or email Flowpy directly."));
   } finally { btn.disabled = false; }
 });
 
