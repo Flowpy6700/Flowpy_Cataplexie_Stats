@@ -267,6 +267,67 @@ async function discordHistory(base, opts) {
   return data;
 }
 
+/* Messages Discord par jour, pour que chaque période (7 j, 30 j…) ait son vrai total.
+   Chaque message porte sa date : on parcourt l'historique de chaque salon et fil une fois, puis seulement
+   les nouveaux messages (au plus une fois par heure). Les messages des bots ne comptent pas.
+   Résultat dans mediakit_kv : cache:discord_messages = { ts, days: { "2026-12-14": 42, … }, chans: { id: dernierId } } */
+let discordMessagesRunning = false;
+
+async function discordGet(url, opts) {
+  for (let i = 0; i < 5; i++) {
+    const res = await fetch(url, opts);
+    if (res.status === 429) { // limite de Discord : on attend le délai demandé
+      const wait = Number((await res.json().catch(() => ({}))).retry_after ?? 1);
+      await new Promise((r) => setTimeout(r, Math.min(30, wait) * 1000 + 100));
+      continue;
+    }
+    if (res.status === 403 || res.status === 404) return null; // salon que le bot ne peut pas lire
+    if (!res.ok) throw new Error(`discord.com a répondu ${res.status}`);
+    return res.json();
+  }
+  throw new Error("discord.com : trop de limites de débit");
+}
+
+async function discordMessages(base, guildId, opts) {
+  const cache = (await kvGet("cache:discord_messages")) || { ts: 0, days: {}, chans: {}, done: {} };
+  cache.done ??= {};
+  if (now() - cache.ts < 3600) return cache;
+  const api = "https://discord.com/api/v10";
+  const channels = (await discordGet(`${base}/channels`, opts)) || [];
+  const readable = channels.filter((c) => [0, 2, 5, 13].includes(c.type)); // texte, annonces, et le chat des vocaux
+  const threads = ((await discordGet(`${base}/threads/active`, opts))?.threads) || [];
+  // Fils archivés (salons texte, annonces, forums, médias) : lus une seule fois, puis ignorés
+  for (const c of channels.filter((c) => [0, 5, 15, 16].includes(c.type))) {
+    let before = "";
+    for (let i = 0; i < 20; i++) {
+      const page = await discordGet(`${api}/channels/${c.id}/threads/archived/public?limit=100${before ? `&before=${encodeURIComponent(before)}` : ""}`, opts);
+      if (!page?.threads?.length) break;
+      threads.push(...page.threads.filter((t) => !cache.done[t.id]));
+      if (!page.has_more) break;
+      before = page.threads.at(-1).thread_metadata?.archive_timestamp;
+    }
+  }
+  for (const ch of [...readable, ...threads]) {
+    let after = cache.chans[ch.id] || "0";
+    for (let i = 0; i < 2000; i++) { // 200 000 messages par salon au maximum
+      const page = await discordGet(`${api}/channels/${ch.id}/messages?limit=100&after=${after}`, opts);
+      if (!page?.length) break;
+      for (const msg of page) {
+        if (msg.author?.bot || msg.webhook_id) continue;
+        const day = msg.timestamp.slice(0, 10);
+        cache.days[day] = (cache.days[day] || 0) + 1;
+      }
+      after = page.reduce((m, x) => (BigInt(x.id) > BigInt(m) ? x.id : m), after);
+      if (page.length < 100) break;
+    }
+    if (after !== "0") cache.chans[ch.id] = after;
+    if (ch.thread_metadata?.archived) cache.done[ch.id] = 1;
+  }
+  cache.ts = now();
+  await kvSet("cache:discord_messages", cache);
+  return cache;
+}
+
 /* ---------- Top 10 TikTok et Instagram, recalculés une fois par jour ----------
    TikTok : toutes les vidéos (20 par page), classées par vues.
    Instagram : toutes les publications (100 par page), classées par j'aime (l'API ne donne pas les vues sans
@@ -592,6 +653,14 @@ export const PLATFORMS = {
       const opts = { headers: { Authorization: `Bot ${e.DISCORD_TOKEN}`, "User-Agent": "DiscordBot (mediakit, 1.0)" } };
       const g = await getJSON(`${base}?with_counts=true`, opts);
       try { await discordHistory(base, opts); } catch (err) { console.error("discord historique :", err.message); }
+      // Messages par jour : le premier passage lit tout l'historique (quelques minutes), donc on ne l'attend pas.
+      // Un seul passage à la fois, sinon deux passages compteraient les mêmes messages.
+      if (!discordMessagesRunning) {
+        discordMessagesRunning = true;
+        discordMessages(base, e.DISCORD_GUILD_ID, opts)
+          .catch((err) => console.error("discord messages par jour :", err.message))
+          .finally(() => { discordMessagesRunning = false; });
+      }
       // Messages et heures en vocal : compteurs du bot AFK TV, dans la même base
       const act = await discordActivity(e.DISCORD_GUILD_ID);
       return {

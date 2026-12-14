@@ -322,8 +322,21 @@ function groupsFor(p, d) {
   if (p === "discord") {
     const presence = m.followers ? (m.online / m.followers) * 100 : null;
     const created = d.info.created;
-    // Compteurs qui ne font que monter : ce qui a été gagné sur la période = dernier relevé − premier relevé
-    const gainOn = (k) => (state.range !== "all" && a[k] && a[k].max > a[k].min ? `+${full.format(Math.round(a[k].max - a[k].min))} ${aggText(a[k])}` : null);
+    // Messages : historique jour par jour (exact sur chaque période). « Tout » garde le compteur du bot s'il est plus haut
+    // (il compte aussi les messages supprimés depuis), pour que « Tout » ne soit jamais sous « 1 an ».
+    const all = state.range === "all";
+    const pm = d.period?.messages;
+    const msgValue = pm != null ? (all ? Math.max(pm, m.messages ?? 0) : pm) : all ? m.messages : null;
+    const msgSub = pm != null || all
+      ? L(`messages écrits par les membres ${RANGE_TEXT[state.range]}`, `messages written by members ${RANGE_TEXT[state.range]}`)
+      : L("calcul de l'historique en cours, revenez dans quelques minutes", "history is being computed, check back in a few minutes");
+    // Vocal : le bot ne garde pas de date, seulement un total. Sur une période, c'est l'écart entre les relevés du site
+    // (dernier − premier), d'où « depuis le … » tant que les relevés ne couvrent pas toute la période.
+    const va = a.voice_hours;
+    const voiceValue = all ? m.voice_hours : va ? va.max - va.min : null;
+    const voiceSub = all
+      ? L("temps passé par les membres à discuter en vocal, depuis le début", "time members spent talking in voice channels, since the start")
+      : L(`temps passé par les membres à discuter en vocal, ${aggText(va)}`, `time members spent talking in voice channels, ${aggText(va)}`);
     return [
       [SUMMARY, [
         { ...followers, sub: L("personnes inscrites sur le serveur Discord AFK TV", "people who joined the AFK TV Discord server") },
@@ -331,8 +344,8 @@ function groupsFor(p, d) {
         tile("smile", L("Taux de présence", "Presence rate"), presence == null ? "—" : pctText(presence), { meter: presence, sub: L("part des membres connectés en ce moment", "share of members online right now") }),
       ]],
       [L("Activité", "Activity"), [
-        ...(m.messages != null ? [tile("chat", L("Messages envoyés", "Messages sent"), num(m.messages), { delta: gainOn("messages"), sub: L("messages écrits par les membres sur le serveur", "messages written by members on the server") })] : []),
-        ...(m.voice_hours != null ? [tile("mic", L("Heures en vocal", "Hours in voice chat"), num(m.voice_hours), { delta: gainOn("voice_hours"), sub: L("temps passé par les membres à discuter en vocal", "time members spent talking in voice channels") })] : []),
+        ...(m.messages != null ? [tile("chat", L("Messages envoyés", "Messages sent"), num(msgValue), { sub: msgSub })] : []),
+        ...(m.voice_hours != null ? [tile("mic", L("Heures en vocal", "Hours in voice chat"), num(voiceValue), { sub: voiceSub })] : []),
         ...(m.active_30d != null ? [tile("people", L("Membres actifs", "Active members"), num(m.active_30d), { sub: L("membres qui ont écrit ou parlé ces 30 derniers jours", "members who wrote or talked in the last 30 days") })] : []),
         tile("trend", L("Pic de connectés", "Peak online"), num(a.online?.max), { sub: L(`le plus de membres connectés en même temps, ${aggText(a.online)}`, `most members online at once, ${aggText(a.online)}`) }),
         tile("people", L("Connectés en moyenne", "Average online"), num(a.online?.avg), { sub: L(`membres connectés à un instant donné, en moyenne ${aggText(a.online)}`, `members online at any given time, on average ${aggText(a.online)}`) }),

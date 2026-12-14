@@ -48,7 +48,20 @@ export async function getStats(rangeKey) {
     }
   }
 
-  const FULL_HISTORY = ["youtube", "twitch", "discord"]; // historique depuis la création du compte
+  // Discord : messages envoyés sur la période, d'après l'historique jour par jour (cf. discordMessages)
+  if (platforms.discord) {
+    const msgs = await kvGet("cache:discord_messages");
+    if (msgs?.ts) {
+      const from = new Date(since * 1000).toISOString().slice(0, 10);
+      const days = Object.entries(msgs.days || {});
+      platforms.discord.period = {
+        messages: days.filter(([d]) => range === "all" || d >= from).reduce((s, [, n]) => s + n, 0),
+        first_day: days.length ? days.map(([d]) => d).sort()[0] : null,
+      };
+    }
+  }
+
+  const FULL_HISTORY =["youtube", "twitch", "discord"]; // historique depuis la création du compte
   for (const [name, p] of Object.entries(platforms)) {
     const s = p.series.followers;
     // Un seul point (relevés trop récents pour la taille des intervalles) : on termine sur le dernier relevé
