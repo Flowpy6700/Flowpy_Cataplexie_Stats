@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 import { now, kvGet, kvSet, ensureSchema, insertMessage, listMessages, deleteMessage } from "./db.js";
 import { PLATFORMS, collectAll, twitchLive, tiktokTokenRequest, instagramExchange, googleTokenRequest, twitchUserTokenRequest } from "./platforms.js";
 import { getStats } from "./stats.js";
+import { privacyBody, termsBody } from "./legal.js";
 import { findVideo, fetchVideoData, summarize, textSummary } from "./video.js";
 import { seoHead, robotsTxt, sitemapXml, faviconSvg } from "./seo.js";
 import { THEMES, themeById, themeHead, DEFAULT_THEME } from "./themes.js";
@@ -506,6 +507,8 @@ async function handle(req, res) {
   if (path === "/robots.txt") return send(res, 200, robotsTxt(base), "text/plain; charset=utf-8", "public, max-age=3600");
   if (path === "/sitemap.xml") return send(res, 200, sitemapXml(base), "application/xml; charset=utf-8", "public, max-age=3600");
   if (path === "/favicon.svg") return send(res, 200, faviconSvg, "image/svg+xml", "public, max-age=86400");
+  if (path === "/confidentialite") return page(res, "Politique de confidentialité", privacyBody);
+  if (path === "/conditions") return page(res, "Conditions d'utilisation", termsBody);
   if (path === "/api/profile") return json(res, await getProfile());
   if (path === "/api/themes") return json(res, THEMES.map(({ id, name, base }) => ({ id, name, base })));
   if (path === "/api/stats") return json(res, await getStats(url.searchParams.get("range")), 60);
