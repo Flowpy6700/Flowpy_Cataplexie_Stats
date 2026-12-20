@@ -29,6 +29,7 @@ Il tourne comme un **service de ton projet Railway existant** et réutilise ta b
 | `/?lang=en` | Le media kit en anglais, à envoyer aux studios étrangers (`/?lang=fr` pour le français) |
 | `/admin?key=TON_ADMIN_KEY` | État de chaque plateforme, boutons « Connecter TikTok / Instagram / YouTube », relevé manuel |
 | `/admin/messages?key=TON_ADMIN_KEY` | Les messages reçus par le formulaire « Me contacter » : répondre ou supprimer |
+| `/admin/video?key=TON_ADMIN_KEY` | **Stats d'une vidéo** pour décider d'une promotion YouTube et mesurer son effet : vues, heures, durée moyenne, abonnés gagnés (et pour 1000 vues, comparés à la chaîne sur 90 jours), part de vues de publicité, sources de trafic, vues par jour. Avec le jour de lancement et la dépense (en €, à lire dans Google Ads), elle calcule l'avant / pendant, le coût par abonné et par heure regardée. Elle utilise YouTube Analytics : si la connexion Google a expiré (jetons de 7 jours en mode test), reconnecte-la avec « Connecter YouTube ». Un bloc « Résumé à copier » donne tout en texte. |
 | `/admin/profile?key=TON_ADMIN_KEY` | Modifier le profil : nom, localisation, tags, bio, studios partenaires, chiffres manuels |
 | `/api/stats?range=30d` | Les données en JSON (`7d`, `30d`, `90d`, `1y`, `all`) |
 

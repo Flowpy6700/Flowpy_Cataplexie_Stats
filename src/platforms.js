@@ -151,7 +151,7 @@ export async function googleTokenRequest(env, params) {
   return d;
 }
 
-async function googleToken(env) {
+export async function googleToken(env) {
   const t = await kvGet("token:youtube");
   if (!t?.refresh_token) return null;
   if (t.expires_at > now() + 300) return t.access_token;

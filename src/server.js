@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 import { now, kvGet, kvSet, ensureSchema, insertMessage, listMessages, deleteMessage } from "./db.js";
 import { PLATFORMS, collectAll, twitchLive, tiktokTokenRequest, instagramExchange, googleTokenRequest, twitchUserTokenRequest } from "./platforms.js";
 import { getStats } from "./stats.js";
+import { findVideo, fetchVideoData, summarize, textSummary } from "./video.js";
 import { seoHead, robotsTxt, sitemapXml, faviconSvg } from "./seo.js";
 import { THEMES, themeById, themeHead, DEFAULT_THEME } from "./themes.js";
 
@@ -83,7 +84,8 @@ async function adminPage(res, url, base) {
 <code>${esc(base)}/auth/tiktok/callback</code><br><code>${esc(base)}/auth/instagram/callback</code><br><code>${esc(base)}/auth/youtube/callback</code><br><code>${esc(base)}/auth/twitch/callback</code></p>
 <p><a class="btn" href="/admin/profile?key=${key}">Modifier le profil (tags, nom, bio…)</a>
 <a class="btn" href="/admin/themes?key=${key}">Thèmes de couleurs (tester et comparer)</a>
-<a class="btn" href="/admin/messages?key=${key}">Messages reçus (${(await listMessages()).length})</a></p>
+<a class="btn" href="/admin/messages?key=${key}">Messages reçus (${(await listMessages()).length})</a>
+<a class="btn" href="/admin/video?key=${key}">Stats d'une vidéo (promotion)</a></p>
 <p><a class="btn" href="/auth/tiktok/start?key=${key}">Connecter TikTok</a>
 <a class="btn" href="/auth/instagram/start?key=${key}">Connecter Instagram</a>
 <a class="btn" href="/auth/youtube/start?key=${key}">Connecter YouTube (abonnés exacts)</a>
@@ -164,6 +166,61 @@ ${list.map((m) => `<div style="background:#fff;border:1px solid #DCDCE6;border-r
     <input type="hidden" name="del" value="${m.id}"><a class="btn" href="${reply(m)}">Répondre</a><button style="font:inherit;border:1px solid #DCDCE6;background:#fff;border-radius:8px;padding:9px 14px;cursor:pointer">Supprimer</button></form>
 </div>`).join("")}
 <p><a href="/admin?key=${key}">← Retour à l'admin</a></p>`);
+}
+
+
+/* ---------- Stats d'une vidéo : évaluer une promotion (avant / pendant / après) ---------- */
+async function videoPage(res, url) {
+  const key = encodeURIComponent(url.searchParams.get("key"));
+  const q = (url.searchParams.get("q") || "").trim();
+  const start = /^\d{4}-\d{2}-\d{2}$/.test(url.searchParams.get("start") || "") ? url.searchParams.get("start") : "";
+  const spend = Math.max(0, Number(String(url.searchParams.get("spend") || "").replace(",", ".")) || 0);
+  const f = (n, d = 0) => (n == null ? "?" : Number(n).toLocaleString("fr-FR", { maximumFractionDigits: d }));
+  const form = `<form method="get" action="/admin/video" style="background:#fff;border:1px solid #DCDCE6;border-radius:10px;padding:14px 16px;margin:12px 0">
+<input type="hidden" name="key" value="${esc(url.searchParams.get("key"))}">
+<p style="margin:0 0 8px"><label>Vidéo (titre, ou lien YouTube)<br><input name="q" value="${esc(q)}" placeholder="Qui a la plus grosse" style="width:100%;font:inherit;padding:8px;box-sizing:border-box"></label></p>
+<p style="margin:0 0 8px"><label>Début de la pub (jour de lancement)<br><input type="date" name="start" value="${esc(start)}" style="font:inherit;padding:8px"></label></p>
+<p style="margin:0 0 8px"><label>Dépense de la campagne en € (affichée dans Google Ads)<br><input name="spend" value="${spend || ""}" inputmode="decimal" placeholder="15" style="font:inherit;padding:8px;width:8em"></label></p>
+<button style="font:inherit;background:#16142A;color:#fff;border:0;border-radius:8px;padding:10px 16px;font-weight:600;cursor:pointer">Voir les chiffres</button></form>`;
+  const head = `<h1>Stats d'une vidéo</h1><p style="color:#5E5C72">Sert à décider d'une promotion YouTube, puis à en mesurer l'effet. Lance-la <b>avant</b> la pub (sans date ni dépense) pour avoir l'état de départ, puis <b>après</b> avec le jour de lancement et la dépense. Les données YouTube Analytics ont environ 2 jours de retard.</p>${form}`;
+  const foot = `<p><a href="/admin?key=${key}">← Retour à l'admin</a></p>`;
+  if (!q) return page(res, "Stats d'une vidéo", head + foot);
+  try {
+    if (!env.YOUTUBE_API_KEY || !env.YOUTUBE_CHANNEL) return page(res, "Stats d'une vidéo", head + `<p class="ko">YOUTUBE_API_KEY ou YOUTUBE_CHANNEL manquant dans Railway.</p>` + foot);
+    const video = await findVideo(env, q);
+    if (!video) return page(res, "Stats d'une vidéo", head + `<p class="ko">Aucune vidéo longue trouvée pour « ${esc(q)} ». Essaie avec un autre morceau du titre, ou colle le lien YouTube.</p>` + foot);
+    const data = await fetchVideoData(env, video);
+    if (data.needsAuth) return page(res, "Stats d'une vidéo", head + `<p class="ko">YouTube Analytics n'est pas (ou plus) connecté.</p><p><a class="btn" href="/auth/youtube/start?key=${key}">Connecter YouTube</a></p>` + foot);
+    const s = summarize(data, { adStart: start, spend });
+    const maxV = Math.max(1, ...s.days.map((d) => d.views));
+    const bars = s.days.slice(-45).map((d) => `<div title="${d.day} : ${f(d.views)} vues, ${f(d.subs)} abonnés" style="flex:1;min-width:4px;display:flex;flex-direction:column;justify-content:flex-end;align-items:center">
+<div style="width:100%;height:${Math.max(2, Math.round((d.views / maxV) * 100))}px;background:${start && d.day >= start ? "#3D7BFF" : "#9AA0B8"}"></div></div>`).join("");
+    const row = (a, b) => `<tr><td>${a}</td><td><b>${b}</b></td></tr>`;
+    const body = `${head}
+<div style="display:flex;gap:14px;align-items:center;margin:16px 0">${video.thumb ? `<img src="${esc(video.thumb)}" alt="" width="160" style="border-radius:8px">` : ""}<div><b>${esc(video.title)}</b><br><span style="color:#5E5C72">Publiée le ${esc(video.published)} · <a href="https://youtu.be/${esc(video.id)}" target="_blank" rel="noopener">voir sur YouTube</a></span></div></div>
+${data.errors.length ? `<p class="ko">Données manquantes : ${data.errors.map(esc).join(" · ")}</p>` : ""}
+<h2>Résultats depuis la publication</h2>
+<table>${row("Vues", f(s.views))}${row("Heures regardées", f(s.hours))}${row("Durée moyenne d'une vue", `${f(s.avgDuration)} s`)}${row("% moyen regardé", `${f(s.avgPercent)} %`)}
+${row("Abonnés gagnés / perdus", `${f(s.subsGained)} / ${f(s.subsLost)}`)}${row("Abonnés gagnés pour 1000 vues", `${f(s.subsPer1000, 2)} <span style="font-weight:400;color:#5E5C72">(toute la chaîne, 90 j : ${f(s.channelSubsPer1000, 2)})</span>`)}
+${row("Vues venues de la publicité", `${f(s.adViews)} (${f(s.adShare, 1)} %)`)}${row("Vues naturelles", f(s.organicViews))}${row("J'aime · commentaires · partages", `${f(s.likes)} · ${f(s.comments)} · ${f(s.shares)}`)}</table>
+<h2>D'où viennent les vues</h2>
+<table>${(s.sources || []).map((x) => row(esc(x.type === "ADVERTISING" ? "Publicité YouTube" : x.type), `${f(x.views)} vues (${f(x.share, 1)} %) · ${f(x.hours)} h`)).join("")}</table>
+<h2>Vues par jour <span style="font-weight:400;font-size:14px;color:#5E5C72">(45 derniers jours${start ? ", en bleu depuis le lancement de la pub" : ""})</span></h2>
+<div style="display:flex;gap:2px;align-items:flex-end;height:104px;background:#fff;border:1px solid #DCDCE6;border-radius:8px;padding:6px">${bars}</div>
+${s.period ? `<h2>Depuis le lancement de la pub (${esc(s.period.start)}, ${s.period.days} jours)</h2>
+<table>${row("Vues", f(s.period.views))}${row("Abonnés gagnés", f(s.period.subs))}${row("Avant la pub (7 jours précédents)", `${f(s.period.beforeViewsPerDay)} vues/jour · ${f(s.period.beforeSubsPerDay, 2)} abonné/jour`)}
+${row("En plus du rythme d'avant", `${f(s.period.extraViews)} vues · ${f(s.period.extraSubs, 1)} abonnés`)}</table>` : start ? "" : `<p style="color:#5E5C72">Ajoute le jour de lancement de la pub pour voir l'effet avant / pendant.</p>`}
+${s.costs ? `<h2>Coût (${f(s.costs.spend, 2)} €)</h2>
+<table>${row("Par 1000 vues de pub", `${f(s.costs.per1000AdViews, 2)} €`)}${row("Par heure regardée", `${f(s.costs.perHourWatched, 2)} €`)}${row("Par abonné gagné pendant la pub", s.costs.perSub != null ? `${f(s.costs.perSub, 2)} €` : "aucun abonné")}${row("Par abonné en plus du rythme d'avant", s.costs.perExtraSub != null ? `${f(s.costs.perExtraSub, 2)} €` : "aucun abonné en plus")}</table>
+<p style="color:#5E5C72">Les vues de publicité comptent toutes celles de la vidéo : si une autre pub a tourné avant, le coût par vue est faussé.</p>` : ""}
+<h2>Résumé à copier</h2>
+<textarea readonly rows="10" style="width:100%;box-sizing:border-box;font:13px/1.4 ui-monospace,monospace;padding:8px" onclick="this.select()">${esc(textSummary(video, s))}</textarea>
+${foot}`;
+    return page(res, "Stats d'une vidéo", body);
+  } catch (err) {
+    console.error("stats vidéo :", err.message);
+    return page(res, "Stats d'une vidéo", head + `<p class="ko">Erreur : ${esc(err.message)}</p><p>Si le message parle d'autorisation ou de jeton, reconnecte YouTube depuis l'admin.</p><p><a class="btn" href="/auth/youtube/start?key=${key}">Connecter YouTube</a></p>` + foot, 502);
+  }
 }
 
 /* ---------- Thèmes de couleurs : tester, comparer, appliquer ---------- */
@@ -502,6 +559,7 @@ async function handle(req, res) {
       }
       return messagesPage(res, url);
     }
+    if (path === "/admin/video") return videoPage(res, url);
     if (path === "/admin/collect") return json(res, await collectAll(env));
     if (path === "/auth/tiktok/start") {
       const q = new URLSearchParams({
